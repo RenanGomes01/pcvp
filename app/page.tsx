@@ -3,6 +3,7 @@ import CallToAction from "@/components/site/cta-section";
 import GallerySection from "@/components/site/gallery-section";
 import GuidesSection from "@/components/site/guides-section";
 import Hero from "@/components/site/hero";
+import { LiveToast } from "@/components/site/live-streams";
 import Navbar, { ScreenFrame } from "@/components/site/navbar";
 import PricingSection from "@/components/site/pricing-section";
 import { Bento, Footer, Modalities, ParticleShowcase, Results, ScheduleSection, Sponsorship, Statement, Steps } from "@/components/site/sections";
@@ -11,6 +12,11 @@ import { getBentoView } from "@/lib/bento-store";
 /** Dados dinâmicos (editáveis em /admin). Cacheados com a tag "bento": cada edição expira o cache. */
 async function BentoWithData() {
   return <Bento data={await getBentoView()} />;
+}
+
+/** Aviso "Ao vivo agora" (some sozinho quando nenhum jogo tem transmissão). */
+async function LiveToastWithData() {
+  return <LiveToast matches={(await getBentoView()).matches} />;
 }
 
 async function CoachesWithData() {
@@ -45,6 +51,7 @@ export default function Home() {
         <CallToAction />
       </main>
       <Footer />
+      <LiveToastWithData />
     </>
   );
 }

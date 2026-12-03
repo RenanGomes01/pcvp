@@ -16,6 +16,20 @@ import { siteConfig, type Coach, type TeamMember } from "@/config/site";
 export const BADGES = ["Estadual", "Nacional", "Internacional", "Seleção"] as const;
 export type Badge = (typeof BADGES)[number];
 
+/** Uma transmissão do jogo (ex.: uma quadra no YouTube). */
+export type MatchStream = {
+  /** Ex.: "Quadra 1". */
+  label: string;
+  /** Só URLs https. */
+  url: string;
+  /** Ex.: "Com narração", "PCVP em quadra". */
+  note?: string;
+  /** Quadra principal / onde o time está jogando. */
+  featured?: boolean;
+};
+
+export const MAX_STREAMS = 12;
+
 export type Match = {
   id: string;
   /** Ex.: "07 DEZ". */
@@ -25,8 +39,11 @@ export type Match = {
   /** Ex.: "Praia Central". */
   location: string;
   tag?: string;
-  /** Link opcional da transmissão (ex.: live no YouTube); só URLs https. */
-  streamUrl?: string;
+  /**
+   * Transmissões (quadras) do jogo. Dados antigos com `streamUrl` (um link só)
+   * viram `[{ label: "Transmissão", url }]` ao serem lidos — ver `parseMatch`.
+   */
+  streams?: MatchStream[];
   order: number;
 };
 
@@ -381,17 +398,35 @@ const obj = (v: unknown, field: string) => {
   return v as Record<string, unknown>;
 };
 
+const LEGACY_STREAM_LABEL = "Transmissão";
+
+function parseStream(v: unknown, field: string): MatchStream {
+  const o = obj(v, field);
+  const url = httpsUrl(o.url, `${field}.url`);
+  if (!url) throw new ValidationError(`${field}.url: obrigatório`);
+  const note = str(o.note, `${field}.note`, { max: 40, required: false });
+  if (o.featured !== undefined && typeof o.featured !== "boolean") throw new ValidationError(`${field}.featured: verdadeiro ou falso`);
+  return {
+    label: str(o.label, `${field}.label`, { max: 40 }),
+    url,
+    ...(note ? { note } : {}),
+    ...(o.featured ? { featured: true } : {}),
+  };
+}
+
 export function parseMatch(v: unknown): Omit<Match, "id" | "order"> {
   const o = obj(v, "item");
   const tag = str(o.tag, "tag", { max: 40, required: false });
-  // jogos antigos não têm o campo: vazio/ausente = sem transmissão
-  const streamUrl = httpsUrl(o.streamUrl, "streamUrl");
+  const streams = list(o.streams, "streams", MAX_STREAMS).map((v, i) => parseStream(v, `streams[${i}]`));
+  // compatibilidade: jogos gravados antes das quadras tinham só `streamUrl`
+  const legacyUrl = streams.length ? "" : httpsUrl(o.streamUrl, "streamUrl");
+  if (legacyUrl) streams.push({ label: LEGACY_STREAM_LABEL, url: legacyUrl });
   return {
     date: str(o.date, "date", { max: 20 }),
     title: str(o.title, "title", { max: 120 }),
     location: str(o.location, "location", { max: 120 }),
     ...(tag ? { tag } : {}),
-    ...(streamUrl ? { streamUrl } : {}),
+    ...(streams.length ? { streams } : {}),
   };
 }
 

@@ -2,6 +2,7 @@
 
 import AchievementCard from "@/components/site/achievement-card";
 import AthleteSheet from "@/components/site/athlete-sheet";
+import { StreamButton, StreamPicker } from "@/components/site/live-streams";
 import AnimatedList from "@/components/ui/animated-list";
 import BlurHighlight from "@/components/ui/blur-highlight";
 import InteractiveSchedule from "@/components/ui/interactive-schedule";
@@ -26,7 +27,6 @@ import {
   HeartPulse,
   MapPin,
   Medal,
-  Radio,
   Sprout,
   Swords,
   Trophy,
@@ -126,24 +126,6 @@ const INFO_ICONS: Record<InfoItem["icon"], typeof Trophy> = {
   sprout: Sprout,
   heart: HeartPulse,
 };
-
-/** Botão "Assistir" do card Próximos jogos: abre a transmissão em nova aba. */
-function StreamLink({ match, className }: { match: BentoView["matches"][number]; className?: string }) {
-  return (
-    <a
-      aria-label={`Assistir à transmissão: ${match.title} (abre em nova aba)`}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand ring-1 ring-brand/30 transition-colors hover:bg-brand hover:text-neutral-950 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none",
-        className,
-      )}
-      href={match.streamUrl}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      <Radio aria-hidden className="size-3.5" /> Assistir
-    </a>
-  );
-}
 
 /** Troca cada termo de `previews` (1ª ocorrência na descrição) por `{i}` para o HoverPreview. */
 function withPreviews(description: string, previews: NonNullable<InfoItem["previews"]>) {
@@ -299,6 +281,7 @@ function CardTitle({ icon, title, description, dark }: { icon: ReactNode; title:
 export function Bento({ data }: { data: BentoView }) {
   const { bento, team } = siteConfig;
   const [selected, setSelected] = useState<string | null>(null);
+  const [picking, setPicking] = useState<BentoView["matches"][number] | null>(null);
   const athletes = data.athletes;
   // órbita: só a foto vai para o 3D; nome e posição viram a legenda
   const rosterItems = useMemo(() => athletes.map((a) => ({ title: a.name, subtitle: a.role, src: a.image || undefined })), [athletes]);
@@ -339,9 +322,9 @@ export function Bento({ data }: { data: BentoView }) {
                         <MapPin className="mt-0.5 size-3 shrink-0 sm:mt-0" /> {m.location}
                       </span>
                       {/* celular: botão abaixo do local, para não espremer o nome da etapa */}
-                      {m.streamUrl && <StreamLink className="mt-2 sm:hidden" match={m} />}
+                      <StreamButton className="mt-2 sm:hidden" match={m} onPick={setPicking} />
                     </span>
-                    {m.streamUrl && <StreamLink className="hidden shrink-0 sm:inline-flex" match={m} />}
+                    <StreamButton className="hidden shrink-0 sm:inline-flex" match={m} onPick={setPicking} />
                   </li>
                 ))}
               </ul>
@@ -432,6 +415,7 @@ export function Bento({ data }: { data: BentoView }) {
         onOpenChange={(open) => !open && setSelected(null)}
         stats={athlete?.stats}
       />
+      <StreamPicker match={picking} onClose={() => setPicking(null)} />
     </section>
   );
 }

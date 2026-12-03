@@ -12,7 +12,7 @@ import AchievementsTab from "@/app/admin/achievements-tab";
 import CoachesTab from "@/app/admin/coaches-tab";
 import RosterTab from "@/app/admin/roster-tab";
 import { Btn, DeleteButton, Field, inputCls, MoveButtons, movedIds, Panel, type Run, type TabProps } from "@/app/admin/ui";
-import { toView, type BentoData, type Match, type PodiumYear } from "@/lib/bento";
+import { MAX_STREAMS, toView, type BentoData, type Match, type MatchStream, type PodiumYear } from "@/lib/bento";
 import { cn } from "@/lib/utils";
 import {
   CalendarDays,
@@ -29,6 +29,7 @@ import {
   Pencil,
   Plus,
   Radio,
+  Star,
   RotateCcw,
   Swords,
   TriangleAlert,
@@ -290,7 +291,8 @@ function PodiumsTab({ data, run }: TabProps) {
 /* -------------------------------------------------------------------------- */
 
 type MatchDraft = Omit<Match, "id" | "order">;
-const emptyMatch = (): MatchDraft => ({ date: "", title: "", location: "", tag: "", streamUrl: "" });
+const emptyMatch = (): MatchDraft => ({ date: "", title: "", location: "", tag: "", streams: [] });
+const emptyStream = (n: number): MatchStream => ({ label: `Quadra ${n}`, url: "" });
 
 function MatchForm({ initial, onSubmit, onCancel, submitLabel }: { initial: MatchDraft; onSubmit: (d: MatchDraft) => Promise<boolean>; onCancel?: () => void; submitLabel: string }) {
   const [d, setD] = useState(initial);
@@ -299,7 +301,9 @@ function MatchForm({ initial, onSubmit, onCancel, submitLabel }: { initial: Matc
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    const ok = await onSubmit(d);
+    // linhas sem link são ignoradas (ex.: criou Quadras 1–5 e só usou 3)
+    const streams = (d.streams ?? []).filter((s) => s.url.trim());
+    const ok = await onSubmit({ ...d, streams });
     setSaving(false);
     if (ok && !onCancel) setD(emptyMatch());
   };
@@ -317,21 +321,8 @@ function MatchForm({ initial, onSubmit, onCancel, submitLabel }: { initial: Matc
       <Field label="Tag (opcional)">
         <input className={inputCls} maxLength={40} onChange={(e) => set("tag", e.target.value)} placeholder="Sub-19" value={d.tag ?? ""} />
       </Field>
-      {/* 2ª linha no desktop: link ocupa 3 colunas, botões na última */}
-      <Field className="sm:col-span-3" label="Link da transmissão (opcional)">
-        <input
-          className={inputCls}
-          inputMode="url"
-          maxLength={300}
-          onChange={(e) => set("streamUrl", e.target.value)}
-          pattern="https://.+"
-          placeholder="https://youtube.com/live/…"
-          title="Use um link que comece com https://"
-          type="url"
-          value={d.streamUrl ?? ""}
-        />
-      </Field>
-      <div className="flex gap-2 sm:justify-end">
+      <StreamsEditor onChange={(streams) => setD((x) => ({ ...x, streams }))} streams={d.streams ?? []} />
+      <div className="flex gap-2 sm:col-span-4 sm:justify-end">
         {onCancel && (
           <Btn aria-label="Cancelar edição" onClick={onCancel} variant="icon">
             <X className="size-4" />
@@ -342,6 +333,77 @@ function MatchForm({ initial, onSubmit, onCancel, submitLabel }: { initial: Matc
         </Btn>
       </div>
     </form>
+  );
+}
+
+/** Lista de quadras/canais de um jogo: adicionar, remover, destacar. */
+function StreamsEditor({ streams, onChange }: { streams: MatchStream[]; onChange: (s: MatchStream[]) => void }) {
+  const update = (i: number, patch: Partial<MatchStream>) => onChange(streams.map((s, j) => (j === i ? { ...s, ...patch } : s)));
+  const remove = (i: number) => onChange(streams.filter((_, j) => j !== i));
+  const full = streams.length >= MAX_STREAMS;
+  return (
+    <fieldset className="rounded-2xl bg-white/[0.02] p-3 ring-1 ring-white/5 sm:col-span-4">
+      <legend className="sr-only">Transmissões</legend>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-neutral-400">
+          <Radio className="size-3.5" /> Transmissões (opcional)
+        </span>
+        <span className="flex gap-2">
+          {!streams.length && (
+            <Btn className="px-2.5 py-1.5 text-xs" onClick={() => onChange([1, 2, 3, 4, 5].map(emptyStream))}>
+              <Plus className="size-3.5" /> Quadras 1–5
+            </Btn>
+          )}
+          <Btn className="px-2.5 py-1.5 text-xs" disabled={full} onClick={() => onChange([...streams, emptyStream(streams.length + 1)])}>
+            <Plus className="size-3.5" /> Adicionar quadra
+          </Btn>
+        </span>
+      </div>
+      {streams.length ? (
+        <ul className="space-y-2">
+          {streams.map((s, i) => (
+            <li className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 max-sm:not-first:border-t max-sm:not-first:border-white/10 max-sm:not-first:pt-3 sm:grid-cols-[8rem_minmax(0,1fr)_11rem_auto_auto]" key={i}>
+              <input aria-label={`Quadra / canal ${i + 1}`} className={inputCls} maxLength={40} onChange={(e) => update(i, { label: e.target.value })} placeholder="Quadra 1" required value={s.label} />
+              <input
+                aria-label={`Link do YouTube — ${s.label || `linha ${i + 1}`}`}
+                className={cn(inputCls, "col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto")}
+                inputMode="url"
+                maxLength={300}
+                onChange={(e) => update(i, { url: e.target.value })}
+                pattern="https://.+"
+                placeholder="https://youtube.com/live/…"
+                title="Use um link que comece com https://"
+                type="url"
+                value={s.url}
+              />
+              <input
+                aria-label={`Observação — ${s.label || `linha ${i + 1}`}`}
+                className={cn(inputCls, "col-span-3 row-start-3 sm:col-span-1 sm:row-start-auto")}
+                maxLength={40}
+                onChange={(e) => update(i, { note: e.target.value })}
+                placeholder="Obs.: PCVP em quadra"
+                value={s.note ?? ""}
+              />
+              <Btn
+                aria-label={`Destaque: ${s.label || `linha ${i + 1}`}`}
+                aria-pressed={!!s.featured}
+                className={cn("h-9 px-2.5 text-xs", s.featured && "bg-brand/15 text-brand ring-brand/40 hover:bg-brand/25")}
+                onClick={() => update(i, { featured: !s.featured })}
+                title="Destacar esta quadra (ex.: onde o PCVP está jogando)"
+              >
+                <Star className={cn("size-3.5", s.featured && "fill-current")} /> <span className="hidden sm:inline">Destaque</span>
+              </Btn>
+              <Btn aria-label={`Remover ${s.label || `linha ${i + 1}`}`} onClick={() => remove(i)} title="Remover" variant="icon">
+                <X className="size-4" />
+              </Btn>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-neutral-500">Sem transmissão. Com 1 link, o botão Assistir abre direto; com 2 ou mais, abre o seletor de quadras.</p>
+      )}
+      {!!streams.length && <p className="mt-2 text-[11px] text-neutral-500">Linhas sem link são ignoradas ao salvar. Com link cadastrado, a Home mostra o aviso “Ao vivo agora”.</p>}
+    </fieldset>
   );
 }
 
@@ -363,7 +425,7 @@ function MatchesTab({ data, run }: TabProps) {
             editing === m.id ? (
               <li className="rounded-2xl bg-white/[0.03] p-3 ring-1 ring-brand/40" key={m.id}>
                 <MatchForm
-                  initial={{ date: m.date, title: m.title, location: m.location, tag: m.tag ?? "", streamUrl: m.streamUrl ?? "" }}
+                  initial={{ date: m.date, title: m.title, location: m.location, tag: m.tag ?? "", streams: m.streams ?? [] }}
                   onCancel={() => setEditing(null)}
                   onSubmit={async (item) => {
                     const ok = await run("Jogo salvo", "PUT", { entity: "matches", id: m.id, item });
@@ -381,10 +443,11 @@ function MatchesTab({ data, run }: TabProps) {
                   <span className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium text-white">{m.title}</span>
                     {m.tag && <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">{m.tag}</span>}
-                    {m.streamUrl && (
-                      <a className="shrink-0 text-brand hover:text-white" href={m.streamUrl} rel="noopener noreferrer" target="_blank" title="Abrir transmissão">
-                        <Radio aria-label="Tem transmissão" className="size-3.5" />
-                      </a>
+                    {!!m.streams?.length && (
+                      <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-brand" title={m.streams.map((s) => s.label).join(", ")}>
+                        <Radio aria-hidden className="size-3.5" />
+                        {m.streams.length === 1 ? "1 transmissão" : `${m.streams.length} quadras`}
+                      </span>
                     )}
                   </span>
                   <span className="flex items-center gap-1 text-xs text-neutral-400">
