@@ -11,6 +11,7 @@
 import AchievementsTab from "@/app/admin/achievements-tab";
 import CoachesTab from "@/app/admin/coaches-tab";
 import RosterTab from "@/app/admin/roster-tab";
+import PcvpRabbit from "@/components/site/pcvp-rabbit";
 import { Btn, DeleteButton, Field, inputCls, MoveButtons, movedIds, Panel, type Run, type TabProps } from "@/app/admin/ui";
 import { MAX_STREAMS, toView, type BentoData, type Match, type MatchStream, type PodiumYear } from "@/lib/bento";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,6 @@ import {
   Pencil,
   Plus,
   Radio,
-  Star,
   RotateCcw,
   Swords,
   TriangleAlert,
@@ -391,7 +391,7 @@ function StreamsEditor({ streams, onChange }: { streams: MatchStream[]; onChange
                 onClick={() => update(i, { featured: !s.featured })}
                 title="Destacar esta quadra (ex.: onde o PCVP está jogando)"
               >
-                <Star className={cn("size-3.5", s.featured && "fill-current")} /> <span className="hidden sm:inline">Destaque</span>
+                <PcvpRabbit className={cn("w-4", !s.featured && "opacity-60")} /> <span className="hidden sm:inline">Destaque</span>
               </Btn>
               <Btn aria-label={`Remover ${s.label || `linha ${i + 1}`}`} onClick={() => remove(i)} title="Remover" variant="icon">
                 <X className="size-4" />

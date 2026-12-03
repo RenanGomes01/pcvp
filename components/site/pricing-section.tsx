@@ -12,7 +12,8 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL",
  * Planos: 2 cards de alto contraste. Um plano sem `price` mostra `priceLabel`
  * (ex.: "Agende uma aula experimental") no mesmo espaço, sem sufixo; texto longo
  * quebra em até duas linhas. CTAs externos (WhatsApp) abrem em nova aba. No hover, uma borda
- * cônica gira em volta do card (glow) e um halo acende atrás.
+ * cônica gira em volta do card (`.border-beam`, igual nos dois cards) e um halo acende atrás.
+ * Em telas de toque (sem hover) a borda fica sempre girando.
  */
 export default function PricingSection() {
   const { pricing } = siteConfig;
@@ -50,13 +51,17 @@ export default function PricingSection() {
                 aria-hidden
                 className={cn(
                   "absolute inset-0 rounded-[2rem]",
-                  featured ? "bg-gradient-to-b from-brand/60 to-white/10" : "bg-white/10"
+                  // destaque: a borda laranja fixa esmaece enquanto a cobrinha gira, senão uma some na outra
+                  featured
+                    ? "bg-gradient-to-b from-brand/60 to-white/10 transition-opacity duration-500 group-hover:opacity-25 [@media(hover:none)]:opacity-25"
+                    : "bg-white/10"
                 )}
               />
-              {/* borda animada (glow) — aparece no hover */}
-              <div aria-hidden className="absolute inset-0 overflow-hidden rounded-[2rem] opacity-0 transition-opacity duration-500 group-hover:opacity-100">
-                <div className="absolute top-1/2 left-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2 animate-[spin_4s_linear_infinite] bg-[conic-gradient(from_0deg,transparent_0deg,transparent_250deg,var(--color-brand)_320deg,var(--color-brand-soft)_350deg,transparent_360deg)] motion-reduce:animate-none" />
-              </div>
+              {/* borda animada (cobrinha) — hover no desktop, sempre no toque */}
+              <div
+                aria-hidden
+                className="border-beam absolute inset-0 rounded-[2rem] opacity-0 transition-opacity duration-500 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              />
               {/* halo */}
               <div
                 aria-hidden

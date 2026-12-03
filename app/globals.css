@@ -372,6 +372,59 @@
 }
 
 /* ---------------------------------------------------------------------- */
+/* Borda animada: "cobrinha" laranja girando em volta do card.             */
+/* Gira o ÂNGULO do degradê cônico (@property), não um quadrado gigante:   */
+/* cobre qualquer proporção (card alto no celular) sem camada extra.       */
+/* · .border-beam: o elemento inteiro vira o degradê (atrás do conteúdo,   */
+/*   com p-px no pai), como nos cards de "Escolha sua turma".              */
+/* · .border-beam-ring: só um anel de --beam-width (máscara), por cima de  */
+/*   qualquer card; herda o border-radius do pai.                          */
+/* ---------------------------------------------------------------------- */
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes border-beam {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+.border-beam,
+.border-beam-ring {
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 250deg,
+    var(--color-brand) 320deg,
+    var(--color-brand-soft) 350deg,
+    transparent 360deg
+  );
+  animation: border-beam var(--beam-duration, 4s) linear infinite;
+}
+.border-beam-ring {
+  pointer-events: none;
+  padding: var(--beam-width, 1.5px);
+  border-radius: inherit;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* movimento reduzido: anel laranja estático e discreto, sem giro */
+@media (prefers-reduced-motion: reduce) {
+  .border-beam,
+  .border-beam-ring {
+    animation: none;
+    background: color-mix(in oklab, var(--color-brand) 45%, transparent);
+  }
+}
+
+/* ---------------------------------------------------------------------- */
 /* Hero: textura abstrata (degradês + pontilhado), 100% CSS                */
 /* Claro: creme → amarelo → laranja. Escuro: preto com brasas laranja.     */
 /* ---------------------------------------------------------------------- */

@@ -4,7 +4,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import type { BentoView, MatchStream } from "@/lib/bento";
 import { useSheetScrollLock } from "@/lib/use-sheet-scroll-lock";
 import { cn } from "@/lib/utils";
-import { ArrowUpRight, MapPin, Radio, Star, X } from "lucide-react";
+import PcvpRabbit from "@/components/site/pcvp-rabbit";
+import { ArrowUpRight, MapPin, Radio, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
@@ -16,7 +17,8 @@ import { useEffect, useState } from "react";
  * - `StreamPicker`: painel que sobe de baixo no celular e vira um card
  *   central no desktop. Usa o mesmo `Sheet` (Base UI) e a mesma trava de
  *   scroll dos painéis de atleta, que não mexe no <html>/<body> no iPhone
- *   (sem fundo vazando no Safari iOS).
+ *   (sem fundo vazando no Safari iOS). Uma "cobrinha" laranja gira em volta
+ *   do painel e da quadra em destaque (`.border-beam-ring`, globals.css).
  * - `LiveToast`: aviso "Ao vivo agora" ao entrar no site, fechável; o
  *   fechamento vale para a sessão (sessionStorage).
  */
@@ -99,6 +101,8 @@ export function StreamPicker({ match, onClose }: { match: MatchView | null; onCl
       >
         {m && (
           <>
+            {/* borda animada em volta do painel (mesmo efeito de "Escolha sua turma") */}
+            <span aria-hidden className="border-beam-ring absolute inset-0 z-10" />
             {/* puxador (só celular) */}
             <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 touch-none rounded-full bg-white/15 sm:hidden" />
             <SheetHeader className="touch-none gap-1 border-b border-white/5 px-5 pt-4 pb-4 pr-14 sm:px-6 sm:pt-6">
@@ -138,14 +142,24 @@ function CourtLink({ stream }: { stream: MatchStream }) {
     <a
       aria-label={`${stream.label}${stream.note ? ` — ${stream.note}` : ""} (abre em nova aba)`}
       className={cn(
-        "group flex min-h-14 items-center gap-3 rounded-2xl px-4 py-3 ring-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none",
-        hot ? "bg-brand/10 ring-brand/40 hover:bg-brand/15" : "bg-white/[0.03] ring-white/5 hover:bg-white/[0.06] hover:ring-white/15",
+        "group relative flex min-h-14 items-center gap-3 rounded-2xl px-4 py-3 ring-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none",
+        hot
+          ? "bg-gradient-to-r from-brand/15 via-brand/[0.07] to-transparent ring-brand/25 shadow-[0_8px_24px_-12px] shadow-brand/40 hover:from-brand/20"
+          : "bg-white/[0.03] ring-white/5 hover:bg-white/[0.06] hover:ring-white/15",
       )}
       href={stream.url}
       {...EXTERNAL}
     >
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", hot ? "bg-brand text-neutral-950" : "bg-white/5 text-neutral-300")}>
-        {hot ? <Star aria-hidden className="size-4 fill-current" /> : <Radio aria-hidden className="size-4" />}
+      {/* destaque: cobrinha própria, um pouco mais rápida que a do painel */}
+      {hot && <span aria-hidden className="border-beam-ring absolute inset-0 [--beam-duration:2.6s] [--beam-width:1.5px]" />}
+      <span
+        className={cn(
+          "grid size-9 shrink-0 place-items-center rounded-xl",
+          // theme-fixed: o coelho fica branco no quadrado laranja nos dois temas
+          hot ? "theme-fixed bg-brand text-white shadow-md ring-1 shadow-brand/30 ring-white/20" : "bg-white/5 text-neutral-300",
+        )}
+      >
+        {hot ? <PcvpRabbit className="w-6" /> : <Radio aria-hidden className="size-4" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-white">{stream.label}</span>
