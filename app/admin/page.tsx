@@ -28,6 +28,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Radio,
   RotateCcw,
   Swords,
   TriangleAlert,
@@ -289,7 +290,7 @@ function PodiumsTab({ data, run }: TabProps) {
 /* -------------------------------------------------------------------------- */
 
 type MatchDraft = Omit<Match, "id" | "order">;
-const emptyMatch = (): MatchDraft => ({ date: "", title: "", location: "", tag: "" });
+const emptyMatch = (): MatchDraft => ({ date: "", title: "", location: "", tag: "", streamUrl: "" });
 
 function MatchForm({ initial, onSubmit, onCancel, submitLabel }: { initial: MatchDraft; onSubmit: (d: MatchDraft) => Promise<boolean>; onCancel?: () => void; submitLabel: string }) {
   const [d, setD] = useState(initial);
@@ -303,7 +304,7 @@ function MatchForm({ initial, onSubmit, onCancel, submitLabel }: { initial: Matc
     if (ok && !onCancel) setD(emptyMatch());
   };
   return (
-    <form className="grid gap-3 sm:grid-cols-[7rem_1fr_1fr_8rem_auto] sm:items-end" onSubmit={submit}>
+    <form className="grid gap-3 sm:grid-cols-[7rem_1fr_1fr_8rem] sm:items-end" onSubmit={submit}>
       <Field label="Data">
         <input className={cn(inputCls, "uppercase")} maxLength={20} onChange={(e) => set("date", e.target.value)} placeholder="07 DEZ" required value={d.date} />
       </Field>
@@ -316,7 +317,21 @@ function MatchForm({ initial, onSubmit, onCancel, submitLabel }: { initial: Matc
       <Field label="Tag (opcional)">
         <input className={inputCls} maxLength={40} onChange={(e) => set("tag", e.target.value)} placeholder="Sub-19" value={d.tag ?? ""} />
       </Field>
-      <div className="flex gap-2">
+      {/* 2ª linha no desktop: link ocupa 3 colunas, botões na última */}
+      <Field className="sm:col-span-3" label="Link da transmissão (opcional)">
+        <input
+          className={inputCls}
+          inputMode="url"
+          maxLength={300}
+          onChange={(e) => set("streamUrl", e.target.value)}
+          pattern="https://.+"
+          placeholder="https://youtube.com/live/…"
+          title="Use um link que comece com https://"
+          type="url"
+          value={d.streamUrl ?? ""}
+        />
+      </Field>
+      <div className="flex gap-2 sm:justify-end">
         {onCancel && (
           <Btn aria-label="Cancelar edição" onClick={onCancel} variant="icon">
             <X className="size-4" />
@@ -348,7 +363,7 @@ function MatchesTab({ data, run }: TabProps) {
             editing === m.id ? (
               <li className="rounded-2xl bg-white/[0.03] p-3 ring-1 ring-brand/40" key={m.id}>
                 <MatchForm
-                  initial={{ date: m.date, title: m.title, location: m.location, tag: m.tag ?? "" }}
+                  initial={{ date: m.date, title: m.title, location: m.location, tag: m.tag ?? "", streamUrl: m.streamUrl ?? "" }}
                   onCancel={() => setEditing(null)}
                   onSubmit={async (item) => {
                     const ok = await run("Jogo salvo", "PUT", { entity: "matches", id: m.id, item });
@@ -366,6 +381,11 @@ function MatchesTab({ data, run }: TabProps) {
                   <span className="flex items-center gap-2">
                     <span className="truncate text-sm font-medium text-white">{m.title}</span>
                     {m.tag && <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">{m.tag}</span>}
+                    {m.streamUrl && (
+                      <a className="shrink-0 text-brand hover:text-white" href={m.streamUrl} rel="noopener noreferrer" target="_blank" title="Abrir transmissão">
+                        <Radio aria-label="Tem transmissão" className="size-3.5" />
+                      </a>
+                    )}
                   </span>
                   <span className="flex items-center gap-1 text-xs text-neutral-400">
                     <MapPin className="size-3" /> {m.location}

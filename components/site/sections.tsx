@@ -26,6 +26,7 @@ import {
   HeartPulse,
   MapPin,
   Medal,
+  Radio,
   Sprout,
   Swords,
   Trophy,
@@ -125,6 +126,24 @@ const INFO_ICONS: Record<InfoItem["icon"], typeof Trophy> = {
   sprout: Sprout,
   heart: HeartPulse,
 };
+
+/** Botão "Assistir" do card Próximos jogos: abre a transmissão em nova aba. */
+function StreamLink({ match, className }: { match: BentoView["matches"][number]; className?: string }) {
+  return (
+    <a
+      aria-label={`Assistir à transmissão: ${match.title} (abre em nova aba)`}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand ring-1 ring-brand/30 transition-colors hover:bg-brand hover:text-neutral-950 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none",
+        className,
+      )}
+      href={match.streamUrl}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      <Radio aria-hidden className="size-3.5" /> Assistir
+    </a>
+  );
+}
 
 /** Troca cada termo de `previews` (1ª ocorrência na descrição) por `{i}` para o HoverPreview. */
 function withPreviews(description: string, previews: NonNullable<InfoItem["previews"]>) {
@@ -319,7 +338,10 @@ export function Bento({ data }: { data: BentoView }) {
                       <span className="mt-0.5 flex items-start gap-1 text-xs text-neutral-400 sm:mt-0 sm:items-center">
                         <MapPin className="mt-0.5 size-3 shrink-0 sm:mt-0" /> {m.location}
                       </span>
+                      {/* celular: botão abaixo do local, para não espremer o nome da etapa */}
+                      {m.streamUrl && <StreamLink className="mt-2 sm:hidden" match={m} />}
                     </span>
+                    {m.streamUrl && <StreamLink className="hidden shrink-0 sm:inline-flex" match={m} />}
                   </li>
                 ))}
               </ul>

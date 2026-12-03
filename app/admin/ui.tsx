@@ -19,9 +19,9 @@ export type TabProps = { data: BentoData; run: Run };
 export const inputCls =
   "w-full rounded-xl bg-white/[0.04] px-3 py-2.5 text-sm text-white ring-1 ring-white/10 outline-none placeholder:text-neutral-500 focus:ring-2 focus:ring-brand";
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, className, children }: { label: string; hint?: string; className?: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1.5">
+    <label className={cn("flex flex-col gap-1.5", className)}>
       <span className="text-xs font-medium tracking-wide text-neutral-400">{label}</span>
       {children}
       {hint && <span className="text-xs text-neutral-500">{hint}</span>}

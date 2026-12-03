@@ -25,6 +25,8 @@ export type Match = {
   /** Ex.: "Praia Central". */
   location: string;
   tag?: string;
+  /** Link opcional da transmissão (ex.: live no YouTube); só URLs https. */
+  streamUrl?: string;
   order: number;
 };
 
@@ -382,11 +384,14 @@ const obj = (v: unknown, field: string) => {
 export function parseMatch(v: unknown): Omit<Match, "id" | "order"> {
   const o = obj(v, "item");
   const tag = str(o.tag, "tag", { max: 40, required: false });
+  // jogos antigos não têm o campo: vazio/ausente = sem transmissão
+  const streamUrl = httpsUrl(o.streamUrl, "streamUrl");
   return {
     date: str(o.date, "date", { max: 20 }),
     title: str(o.title, "title", { max: 120 }),
     location: str(o.location, "location", { max: 120 }),
     ...(tag ? { tag } : {}),
+    ...(streamUrl ? { streamUrl } : {}),
   };
 }
 
