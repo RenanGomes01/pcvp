@@ -2,7 +2,7 @@
 
 import AchievementCard from "@/components/site/achievement-card";
 import AthleteSheet from "@/components/site/athlete-sheet";
-import { StreamButton, StreamPicker } from "@/components/site/live-streams";
+import { liveMatches, StreamButton, StreamPicker } from "@/components/site/live-streams";
 import AnimatedList from "@/components/ui/animated-list";
 import BlurHighlight from "@/components/ui/blur-highlight";
 import InteractiveSchedule from "@/components/ui/interactive-schedule";
@@ -281,8 +281,10 @@ function CardTitle({ icon, title, description, dark }: { icon: ReactNode; title:
 export function Bento({ data }: { data: BentoView }) {
   const { bento, team } = siteConfig;
   const [selected, setSelected] = useState<string | null>(null);
-  const [picking, setPicking] = useState<BentoView["matches"][number] | null>(null);
+  const [picking, setPicking] = useState<BentoView["matches"] | null>(null);
   const athletes = data.athletes;
+  // jogos com transmissão: o seletor reúne todos quando há campeonatos simultâneos
+  const live = useMemo(() => liveMatches(data.matches), [data.matches]);
   // órbita: só a foto vai para o 3D; nome e posição viram a legenda
   const rosterItems = useMemo(() => athletes.map((a) => ({ title: a.name, subtitle: a.role, src: a.image || undefined })), [athletes]);
   const athlete = athletes.find((a) => a.id === selected) ?? null;
@@ -322,9 +324,9 @@ export function Bento({ data }: { data: BentoView }) {
                         <MapPin className="mt-0.5 size-3 shrink-0 sm:mt-0" /> {m.location}
                       </span>
                       {/* celular: botão abaixo do local, para não espremer o nome da etapa */}
-                      <StreamButton className="mt-2 sm:hidden" match={m} onPick={setPicking} />
+                      <StreamButton className="mt-2 sm:hidden" live={live} match={m} onPick={setPicking} />
                     </span>
-                    <StreamButton className="hidden shrink-0 sm:inline-flex" match={m} onPick={setPicking} />
+                    <StreamButton className="hidden shrink-0 sm:inline-flex" live={live} match={m} onPick={setPicking} />
                   </li>
                 ))}
               </ul>
@@ -415,7 +417,7 @@ export function Bento({ data }: { data: BentoView }) {
         onOpenChange={(open) => !open && setSelected(null)}
         stats={athlete?.stats}
       />
-      <StreamPicker match={picking} onClose={() => setPicking(null)} />
+      <StreamPicker matches={picking} onClose={() => setPicking(null)} />
     </section>
   );
 }
