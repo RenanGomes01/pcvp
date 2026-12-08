@@ -28,6 +28,8 @@ export const metadata: Metadata = {
   title: { default: siteConfig.fullName, template: `%s · ${siteConfig.name}` },
   description: siteConfig.description,
   metadataBase: new URL(siteConfig.url),
+  // canonical e og:url relativos viram absolutos no domínio oficial (metadataBase)
+  alternates: { canonical: "/" },
   applicationName: siteConfig.fullName,
   // ícones gerados a partir da logo oficial; `?v=` invalida os antigos em cache (Safari/iOS)
   icons: {
@@ -53,6 +55,7 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     locale: "pt_BR",
     type: "website",
+    url: "/",
     siteName: siteConfig.fullName,
     images: [{ url: `/og-image.png?v=${ICON_VERSION}`, width: 1200, height: 630, alt: siteConfig.fullName }],
   },

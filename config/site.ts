@@ -139,8 +139,9 @@ export const siteConfig = {
   name: "PCVP",
   fullName: "PCVP Vôlei de Praia",
   description: "Time de vôlei de praia. Treino, competição e comunidade na areia.",
-  // domínio público (base das URLs absolutas de og:image e afins)
-  url: "https://pcvp.vercel.app",
+  // domínio oficial (base de metadataBase, canonical, og:url, sitemap e robots);
+  // paulocoelhovoleidepraia.com.br sem www redireciona (308) para cá
+  url: "https://www.paulocoelhovoleidepraia.com.br",
   locale: "pt-BR",
 
   nav: {
