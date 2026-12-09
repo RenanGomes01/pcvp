@@ -31,7 +31,7 @@ export type ProductVariant = {
   swatchAccent?: string;
   /** Fotos dos ângulos, na ordem do giro (frente → lado → costas → lado). */
   angles: ProductAngle[];
-  /** PNG recortado (600×900, fundo transparente) alinhado ao manequim do provador. */
+  /** PNG recortado (2:3, 1200×1800 ou 600×900, fundo transparente) alinhado ao modelo do provador. */
   cutoutImage: string;
   inStock: boolean;
 };

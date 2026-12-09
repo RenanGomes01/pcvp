@@ -36,10 +36,11 @@ public/uniformes/recortes/<peça>-<cor>.png
 
 Exemplos: `recortes/regata-masculina-laranja.png`, `recortes/short-feminino-preto.png`.
 
-- **Formato:** PNG **transparente**, exatamente **600×900 px** (pode ser 1200×1800, mesma proporção 2:3).
+- **Formato:** PNG **transparente** em **1200×1800 px** (recomendado: o provador amplia até ~2× nos modos
+  "Só Camisa" e "Só Short") ou 600×900. Sempre na proporção 2:3, com o mesmo enquadre do guia.
 - Só a peça, **de frente**, sem cabide/manequim/fundo.
 - **Encaixe:** use os guias `recortes/_guia-masculino.png` e `recortes/_guia-feminino.png`
-  (o manequim do provador em tamanho real):
+  (o modelo do provador em 600×900; em 1200×1800 é só dobrar as medidas):
   - **Camisas:** a linha dos ombros na **linha laranja** (y = 212 px) e centralizada na linha
     vertical do meio; a barra termina por volta de y = 545 px.
   - **Shorts:** o cós na **linha azul** (y = 488 px), centralizado; as pernas cabem no
@@ -48,11 +49,14 @@ Exemplos: `recortes/regata-masculina-laranja.png`, `recortes/short-feminino-pret
     esconda o guia e exporte só a peça (fundo transparente) em 600×900.
 - A camisa fica por cima do short no provador.
 
-## 3. Manequim (opcional)
+## 3. Modelos do provador (opcional)
 
-`manequim/masculino.svg` e `manequim/feminino.svg` são a silhueta do provador (usada como
-máscara: a cor vem do tema do site). Se trocar, mantenha o `viewBox="0 0 600 900"` e
-a mesma posição dos ombros e do quadril, senão os recortes saem do lugar.
+`modelo/masculino.svg` e `modelo/feminino.svg` são os modelos ilustrados do provador
+(gerados por `scripts/uniformes-modelo.mjs`). Dá para trocar por uma foto/ilustração
+própria (SVG ou PNG transparente 1200×1800, ajustando a extensão em
+`components/store/look-builder.tsx`), desde que mantenha o enquadre 2:3 e a mesma
+posição dos ombros (y = 212 em 600×900), da cintura e do quadril, senão as peças saem
+do lugar. Os modos "Só Camisa" / "Só Short" ampliam a região da cintura para cima / para baixo.
 
 ## 4. Novas peças, cores, preços e links
 

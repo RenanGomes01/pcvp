@@ -4,12 +4,12 @@
  *
  * Gera, para cada peça/cor do catálogo:
  *   public/uniformes/<peca>/<cor>/{frente,lado-dir,costas,lado-esq}.png  (800×1000)
- *   public/uniformes/recortes/<peca>-<cor>.png                           (600×900)
- * e também o manequim (máscara SVG) e os guias de encaixe dos recortes:
- *   public/uniformes/manequim/{masculino,feminino}.svg
+ *   public/uniformes/recortes/<peca>-<cor>.png              (1200×1800 = canvas 600×900 em 2x)
+ * e também os modelos ilustrados do provador e os guias de encaixe:
+ *   public/uniformes/modelo/{masculino,feminino}.svg   (scripts/uniformes-modelo.mjs)
  *   public/uniformes/recortes/_guia-{masculino,feminino}.png
  *
- * Os recortes usam EXATAMENTE o sistema de coordenadas do manequim (600×900),
+ * Os recortes usam EXATAMENTE o sistema de coordenadas do modelo (600×900),
  * por isso encaixam sem ajuste. As fotos reais devem seguir o mesmo enquadre
  * (ver public/uniformes/README.md). ⚠️ Rodar de novo SOBRESCREVE os PNGs:
  * só use enquanto as fotos reais não tiverem sido colocadas.
@@ -18,13 +18,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { modelSvg } from "./uniformes-modelo.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public/uniformes");
 const rabbitD = readFileSync(join(root, "components/site/pcvp-rabbit.tsx"), "utf8").match(/ d="([^"]+)"/)[1];
 
 const CX = 300;
-/** Proporções do manequim (metade das larguras, em px no canvas 600×900). */
+/** Proporções do modelo (metade das larguras, em px no canvas 600×900). */
 const BODY = {
   masculino: { S: 118, W: 88, H: 96, sy: 212, wy: 470, hy: 540, neck: 24, legLen: 150 },
   feminino: { S: 100, W: 70, H: 100, sy: 212, wy: 440, hy: 540, neck: 20, legLen: 92 },
@@ -63,32 +64,6 @@ const arm = (b, side) => {
 };
 const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 const pts = (...p) => p.map((x) => x.map((n) => n.toFixed(1)).join(",")).join(" ");
-
-function mannequinSvg(b) {
-  const leg = (s) => {
-    const hip = [CX + s * 46, b.hy + 30];
-    const knee = [CX + s * 52, b.hy + 190];
-    const ankle = [CX + s * 54, 852];
-    return `<polyline points="${pts(hip, knee)}" stroke-width="74"/><polyline points="${pts(knee, ankle)}" stroke-width="52"/>`;
-  };
-  const armEl = (side) => {
-    const { A, E, Wr } = arm(b, side);
-    const dir = side === "l" ? -1 : 1;
-    return `<polyline points="${pts(A, E, Wr)}" stroke-width="38"/><ellipse cx="${Wr[0] + dir * 3}" cy="${Wr[1] + 30}" rx="19" ry="26"/>`;
-  };
-  const { S, W, H, sy, wy, hy, neck } = b;
-  const torso = `M ${CX - 34},${sy - 8} Q ${CX - S + 8},${sy - 12} ${CX - S + 2},${sy + 22} Q ${CX - S + 16},${sy + 120} ${CX - W},${wy}
-    Q ${CX - H - 8},${hy - 40} ${CX - H},${hy} L ${CX - H + 8},${hy + 60} L ${CX + H - 8},${hy + 60} L ${CX + H},${hy}
-    Q ${CX + H + 8},${hy - 40} ${CX + W},${wy} Q ${CX + S - 16},${sy + 120} ${CX + S - 2},${sy + 22} Q ${CX + S - 8},${sy - 12} ${CX + 34},${sy - 8} Z`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
-  <g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round" fill-rule="nonzero">
-    <ellipse cx="${CX}" cy="92" rx="44" ry="52" stroke="none"/>
-    <rect x="${CX - neck}" y="130" width="${neck * 2}" height="${sy - 120}" rx="${neck}" stroke="none"/>
-    <path d="${torso}" stroke="none"/>
-    ${armEl("l")}${armEl("r")}${leg(-1)}${leg(1)}
-  </g>
-</svg>`;
-}
 
 /** Hem curvo do tronco (compartilhado pelas camisas). */
 const hem = (b) =>
@@ -149,7 +124,7 @@ const SHADE = `<linearGradient id="shade" x1="0" x2="1" y1="0" y2="0">
   <stop offset=".55" stop-color="#fff" stop-opacity=".1"/><stop offset=".8" stop-color="#000" stop-opacity="0"/>
   <stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>`;
 
-/** Peça desenhada nas coordenadas do manequim (frente ou costas). */
+/** Peça desenhada nas coordenadas do modelo (frente ou costas). */
 function garment(b, category, colorId, back) {
   const c = COLORS[colorId];
   if (category === "short") {
@@ -220,12 +195,13 @@ function photoSvg(piece, category, gender, colorId, angle) {
 }
 
 function cutoutSvg(category, gender, colorId) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900"><defs>${SHADE}</defs>${garment(BODY[gender], category, colorId, false)}</svg>`;
+  // 2x: o provador amplia até ~2x nos modos "Só Camisa" / "Só Short"
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="1200" height="1800"><defs>${SHADE}</defs>${garment(BODY[gender], category, colorId, false)}</svg>`;
 }
 
 function guideSvg(gender) {
   const b = BODY[gender];
-  const m = mannequinSvg(b).replace(/<svg[^>]*>|<\/svg>/g, "").replaceAll('"#000"', '"#d9d9d9"');
+  const m = `<g opacity=".45">${modelSvg(gender, b, arm).replace(/<svg[^>]*>|<\/svg>/g, "")}</g>`;
   const { t } = shortsPath(b);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
   <rect width="600" height="900" fill="#fff"/>${m}
@@ -247,11 +223,11 @@ const png = (svg, file) =>
     .png({ compressionLevel: 9, palette: true, quality: 92 })
     .toFile(file);
 
-mkdirSync(join(out, "manequim"), { recursive: true });
+mkdirSync(join(out, "modelo"), { recursive: true });
 mkdirSync(join(out, "recortes"), { recursive: true });
 const jobs = [];
 for (const g of Object.keys(BODY)) {
-  writeFileSync(join(out, "manequim", `${g}.svg`), mannequinSvg(BODY[g]) + "\n");
+  writeFileSync(join(out, "modelo", `${g}.svg`), modelSvg(g, BODY[g], arm) + "\n");
   jobs.push(png(guideSvg(g), join(out, "recortes", `_guia-${g}.png`)));
 }
 for (const [piece, category, gender, colors] of PIECES) {

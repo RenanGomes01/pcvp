@@ -107,7 +107,7 @@ export function StoreLookBuilder({ products }: { products: Product[] }) {
   return (
     <section className={`${wrap} scroll-mt-24 py-16 sm:py-24`} id="provador">
       <SectionTitle
-        description="Escolha o modelo, a camisa e o short: o manequim veste cada peça na hora. Depois é só garantir o conjunto."
+        description="Escolha o modelo, a camisa e o short: o modelo veste cada peça na hora. Use Conjunto, Só Camisa ou Só Short para aproximar e garanta o que quiser."
         eyebrow="Provador virtual"
         title={
           <>
