@@ -2,29 +2,28 @@
 
 ## Fotos reais (já no ar)
 
-| Peça / cor | Arquivos |
-|---|---|
-| Regata Masculina · Laranja | `regata-masculina/laranja/{frente,costas}.png` |
-| Manga Média Masculina · Laranja | `manga-media-masculina/laranja/{frente,costas}.png` |
-| Short Masculino · Preto | `short-masculino/preto/{frente,costas}.png` |
+Renders profissionais (fundo já transparente), padronizados a partir de
+`raw-pecas/` (fora do Git) por `scripts/uniformes-fotos.py`, **só com Pillow**
+(sem remoção de fundo: a transparência original é preservada).
 
-São fotos das peças estendidas, processadas a partir de `raw-pecas/` (fora do Git)
-por `scripts/uniformes-fotos.py`: remove o fundo (rembg), descarta objetos soltos,
-preenche buracos internos (o degradê escuro nunca fica transparente) e padroniza
-em 1600×2000 com a peça centralizada.
+| Peça / cor | Giro (nesta ordem) | Detalhe |
+|---|---|---|
+| Manga Média Masculina · Laranja | frente, diagonal, lateral, costas, diagonal-2 | `detalhe.png` |
+| Regata Masculina · Laranja | frente, diagonal, costas, diagonal-2 | `detalhe.png` |
+| Short Masculino · Preto | frente, diagonal, costas | — |
+
+O script corta as sobras transparentes, deixa todos os ângulos de cada peça na
+mesma altura e centralizados (o giro não pula), redimensiona para 1600×2000 e
+comprime (paleta de 256 cores com alfa via libimagequant: ~0,7–1,5 MB por foto,
+visualmente igual). O site ainda entrega WebP/AVIF no tamanho da tela.
 
 ```bash
-uv venv --python 3.12 .venv-fotos && uv pip install --python .venv-fotos/bin/python "rembg[cpu]" pillow
-.venv-fotos/bin/python scripts/uniformes-fotos.py
+python3 scripts/uniformes-fotos.py --conferencia /tmp/conferencia.png
 ```
 
-Nomes em `raw-pecas/`: `regata-{frente,costas}`, `manga-media-{frente,costas}`,
-`short-{frente,costas}` (`.jpg`/`.jpeg`/`.png`). O script também gera
-`_conferencia-pecas.png` (fora do Git): bruta, xadrez, fundo claro, fundo escuro
-e máscara de cada peça, para conferir o recorte.
-
-Cor com foto real: em `config/store.ts`, `photos: { <cor>: ["frente", "costas"] }`
-(some o aviso "Prévia ilustrativa" e a Visão 3D vira frente/costas).
+Para trocar/acrescentar renders: edite o dicionário `PIECES` no script (ângulo →
+arquivo em `raw-pecas/`) e a lista `photos` da peça em `config/store.ts`, ex.:
+`photos: { laranja: { angles: ["frente", "diagonal", "costas"], detail: true } }`.
 
 ## Placeholders
 

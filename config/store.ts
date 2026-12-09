@@ -18,7 +18,11 @@
 export type Category = "regata" | "manga-media" | "manga-longa" | "short";
 export type Gender = "masculino" | "feminino" | "unissex";
 export type Size = "PP" | "P" | "M" | "G" | "GG";
-export type AngleKey = "frente" | "lado-dir" | "costas" | "lado-esq";
+/**
+ * Ângulos do giro. Fotos reais: frente → diagonal → lateral → costas →
+ * diagonal-2. Placeholders ilustrativos: frente → lado-dir → costas → lado-esq.
+ */
+export type AngleKey = "frente" | "diagonal" | "lateral" | "costas" | "diagonal-2" | "lado-dir" | "lado-esq";
 
 export type ProductAngle = { key: AngleKey; label: string; src: string };
 
@@ -31,6 +35,8 @@ export type ProductVariant = {
   swatchAccent?: string;
   /** Fotos dos ângulos, na ordem do giro (frente → lado → costas → lado). */
   angles: ProductAngle[];
+  /** Close de detalhe (ex.: estampa do peito), fora do giro. Arquivo `detalhe.png`. */
+  detail?: string;
   /** Fotos reais (true) ou placeholders ilustrativos (false): define o aviso "Prévia ilustrativa". */
   photo: boolean;
   inStock: boolean;
@@ -74,8 +80,11 @@ export const GENDER_LABEL: Record<Gender, string> = { masculino: "Masculino", fe
 
 export const ANGLE_LABEL: Record<AngleKey, string> = {
   frente: "Frente",
-  "lado-dir": "Lado direito",
+  diagonal: "Diagonal",
+  lateral: "Lateral",
   costas: "Costas",
+  "diagonal-2": "Diagonal 2",
+  "lado-dir": "Lado direito",
   "lado-esq": "Lado esquerdo",
 };
 const ANGLE_ORDER: AngleKey[] = ["frente", "lado-dir", "costas", "lado-esq"];
@@ -106,18 +115,19 @@ const COLORS = {
 } as const;
 type ColorId = keyof typeof COLORS;
 
-/**
- * `photoAngles`: a cor tem FOTOS REAIS só destes ângulos (ex.: frente e costas).
- * Sem ele, usa os 4 placeholders ilustrativos.
- */
-function variant(slug: string, color: ColorId, inStock = true, photoAngles?: AngleKey[]): ProductVariant {
+/** Fotos reais de uma cor: ângulos do giro (na ordem) e se há close de detalhe. */
+type PhotoSet = { angles: AngleKey[]; detail?: boolean };
+
+/** Sem `photos`, a cor usa os 4 placeholders ilustrativos. */
+function variant(slug: string, color: ColorId, inStock = true, photos?: PhotoSet): ProductVariant {
   const base = `/uniformes/${slug}/${color}`;
-  const keys = photoAngles ?? ANGLE_ORDER;
+  const keys = photos?.angles ?? ANGLE_ORDER;
   return {
     id: color,
     ...COLORS[color],
     angles: keys.map((key) => ({ key, label: ANGLE_LABEL[key], src: `${base}/${key}.png` })),
-    photo: Boolean(photoAngles),
+    detail: photos?.detail ? `${base}/detalhe.png` : undefined,
+    photo: Boolean(photos),
     inStock,
   };
 }
@@ -127,8 +137,8 @@ function product(
     colors: ColorId[];
     /** Cores esgotadas no momento. */
     soldOut?: ColorId[];
-    /** Cores com fotos reais e quais ângulos existem (ex.: `{ laranja: ["frente", "costas"] }`). */
-    photos?: Partial<Record<ColorId, AngleKey[]>>;
+    /** Cores com fotos reais (geradas por scripts/uniformes-fotos.py): ângulos na ordem do giro + detalhe. */
+    photos?: Partial<Record<ColorId, PhotoSet>>;
     sizes?: Size[];
     externalBuyUrl?: string;
   },
@@ -154,7 +164,7 @@ export const products: Product[] = [
     gender: "masculino",
     description: "Cava ampla para liberdade total no ataque e no bloqueio. Tecido leve com proteção UV.",
     colors: ["laranja", "preto"],
-    photos: { laranja: ["frente", "costas"] },
+    photos: { laranja: { angles: ["frente", "diagonal", "costas", "diagonal-2"], detail: true } },
   }),
   product({
     slug: "regata-feminina",
@@ -171,7 +181,7 @@ export const products: Product[] = [
     gender: "masculino",
     description: "Manga até o meio do braço: protege do sol sem travar o movimento.",
     colors: ["laranja", "preto"],
-    photos: { laranja: ["frente", "costas"] },
+    photos: { laranja: { angles: ["frente", "diagonal", "lateral", "costas", "diagonal-2"], detail: true } },
   }),
   product({
     slug: "manga-media-feminina",
@@ -204,7 +214,7 @@ export const products: Product[] = [
     gender: "masculino",
     description: "Cós com cordão, secagem rápida e faixas laterais na cor da marca.",
     colors: ["preto", "laranja"],
-    photos: { preto: ["frente", "costas"] },
+    photos: { preto: { angles: ["frente", "diagonal", "costas"] } },
   }),
   product({
     slug: "short-feminino",

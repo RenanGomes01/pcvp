@@ -69,7 +69,7 @@ function ProductBody({ product }: { product: Product }) {
       <div className="p-4 pb-0 sm:p-6 sm:pr-3">
         {/* key: ao trocar a cor, o giro recomeça pela frente */}
         {/* celular: limita a altura para cor, tamanho e Comprar aparecerem logo abaixo */}
-        <AngleViewer alt={`${product.name}, ${variant.name}`} angles={variant.angles} illustrative={!variant.photo} className="mx-auto max-sm:max-w-[min(100%,36dvh)]" key={variant.id} />
+        <AngleViewer alt={`${product.name}, ${variant.name}`} angles={variant.angles} detail={variant.detail} illustrative={!variant.photo} className="mx-auto max-sm:max-w-[min(100%,36dvh)]" key={variant.id} />
       </div>
       <div className="flex flex-col p-5 sm:p-6 sm:pl-5">
         <SheetHeader className="gap-1 p-0 pr-10">
