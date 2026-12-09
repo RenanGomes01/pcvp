@@ -1,11 +1,37 @@
 # Fotos dos uniformes (Loja PCVP)
 
-Tudo aqui é **placeholder ilustrativo**: a loja já funciona com eles. Para usar as
-fotos reais, **substitua cada arquivo mantendo exatamente o mesmo nome e a mesma
-pasta**. Não precisa mexer em código.
+## Fotos reais (já no ar)
 
-> ⚠️ Não rode `node scripts/uniformes-placeholders.mjs` depois de colocar as fotos
-> reais: ele recria os placeholders e **sobrescreve** os PNGs.
+| Peça / cor | Arquivos |
+|---|---|
+| Regata Masculina · Laranja | `regata-masculina/laranja/{frente,costas}.png` |
+| Manga Média Masculina · Laranja | `manga-media-masculina/laranja/{frente,costas}.png` |
+| Short Masculino · Preto | `short-masculino/preto/{frente,costas}.png` |
+| Looks do provador (corpo inteiro) | `looks/masculino-{regata,manga-media}-laranja-short-preto-{frente,costas}.png` |
+
+Elas saem de fotos brutas em `raw-uniformes/` (fora do Git) com
+`scripts/uniformes-fotos.py`, que remove o fundo (rembg) e padroniza o enquadramento:
+
+```bash
+uv venv --python 3.12 .venv-fotos && uv pip install --python .venv-fotos/bin/python "rembg[cpu]" pillow
+.venv-fotos/bin/python scripts/uniformes-fotos.py
+```
+
+Nomes esperados em `raw-uniformes/`: `regata-close-{frente,costas}`,
+`manga-media-close-{frente,costas}`, `look-regata-short-{frente,costas}`,
+`look-manga-media-short-{frente,costas}` (`.jpg`/`.jpeg`/`.png`).
+
+Cor com foto real: em `config/store.ts`, `photos: { <cor>: ["frente", "costas"] }`
+(some o aviso "Prévia ilustrativa" e a Visão 3D vira frente/costas). Look real
+novo: acrescente em `looks` no mesmo arquivo.
+
+## Placeholders
+
+O restante é **placeholder ilustrativo**. Para usar fotos reais, substitua cada
+arquivo mantendo o mesmo nome e pasta (ou siga o fluxo acima).
+
+> `node scripts/uniformes-placeholders.mjs` recria os placeholders, mas **pula** as
+> cores com foto real (lista `REAL` no script) para não sobrescrevê-las.
 
 ## 1. Fotos da Visão 3D (giro 360°)
 

@@ -113,6 +113,9 @@ function ProductCard({ product, onOpen }: { product: Product; onOpen: () => void
           <span className="absolute top-3 left-3 rounded-full bg-neutral-950/70 px-2 py-0.5 text-[10px] font-semibold text-neutral-200 ring-1 ring-white/10 backdrop-blur">
             {GENDER_LABEL[product.gender]}
           </span>
+          {product.variants[0].photo && (
+            <span className="theme-fixed absolute right-3 bottom-3 rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-on-brand shadow-md shadow-brand/30">Foto real</span>
+          )}
           {!product.inStock && (
             <span className="absolute top-3 right-3 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-400">Esgotado</span>
           )}

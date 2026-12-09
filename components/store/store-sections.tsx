@@ -3,7 +3,7 @@
 import PcvpRabbit from "@/components/site/pcvp-rabbit";
 import Catalog from "@/components/store/catalog";
 import LookBuilder from "@/components/store/look-builder";
-import { storeConfig, type Product } from "@/config/store";
+import { storeConfig, type Look, type Product } from "@/config/store";
 import { ArrowDownRight, Rotate3d, Shirt, ShoppingBag } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
@@ -103,7 +103,7 @@ export function StoreCatalog({ products }: { products: Product[] }) {
   );
 }
 
-export function StoreLookBuilder({ products }: { products: Product[] }) {
+export function StoreLookBuilder({ products, looks }: { products: Product[]; looks: Look[] }) {
   return (
     <section className={`${wrap} scroll-mt-24 py-16 sm:py-24`} id="provador">
       <SectionTitle
@@ -116,7 +116,7 @@ export function StoreLookBuilder({ products }: { products: Product[] }) {
         }
       />
       <Reveal>
-        <LookBuilder products={products} />
+        <LookBuilder looks={looks} products={products} />
       </Reveal>
       <p className="mt-10 text-center text-xs text-neutral-500">{storeConfig.note}</p>
     </section>

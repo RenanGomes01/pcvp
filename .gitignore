@@ -42,3 +42,7 @@ next-env.d.ts
 
 # dados editados pelo /admin (gerados a partir de config/site.ts)
 /data/
+
+# fotos brutas dos uniformes (processadas para public/uniformes/ por scripts/uniformes-fotos.py)
+/raw-uniformes/
+/.venv-fotos/

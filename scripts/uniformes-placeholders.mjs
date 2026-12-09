@@ -50,6 +50,8 @@ const PIECES = [
 ];
 
 const ANGLES = ["frente", "lado-dir", "costas", "lado-esq"];
+/** Peça/cor que já têm fotos reais: o gerador pula para não sobrescrever. */
+const REAL = new Set(["regata-masculina/laranja", "manga-media-masculina/laranja", "short-masculino/preto"]);
 const ANGLE_LABEL = { frente: "FRENTE", "lado-dir": "LADO DIREITO", costas: "COSTAS", "lado-esq": "LADO ESQUERDO" };
 
 /* ------------------------------ geometria ------------------------------ */
@@ -234,6 +236,8 @@ for (const [piece, category, gender, colors] of PIECES) {
   for (const colorId of colors) {
     const dir = join(out, piece, colorId);
     mkdirSync(dir, { recursive: true });
+    // cores com foto real (processadas por scripts/uniformes-fotos.py) não são tocadas
+    if (REAL.has(`${piece}/${colorId}`)) continue;
     for (const angle of ANGLES) jobs.push(png(photoSvg(piece, category, gender, colorId, angle), join(dir, `${angle}.png`)));
     jobs.push(png(cutoutSvg(category, gender, colorId), join(out, "recortes", `${piece}-${colorId}.png`)));
   }

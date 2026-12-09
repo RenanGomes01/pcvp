@@ -24,7 +24,18 @@ const QUICK: { label: string; keys: AngleKey[] }[] = [
  * Frente / Lado / Costas. No hover (mouse), inclina em 3D.
  * Todas as fotos ficam empilhadas e só trocam a opacidade: sem piscar.
  */
-export default function AngleViewer({ angles, alt, className }: { angles: ProductAngle[]; alt: string; className?: string }) {
+export default function AngleViewer({
+  angles,
+  alt,
+  className,
+  illustrative,
+}: {
+  angles: ProductAngle[];
+  alt: string;
+  className?: string;
+  /** Placeholder (sem foto real): mostra "Prévia ilustrativa". */
+  illustrative?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; start: number } | null>(null);
@@ -92,7 +103,12 @@ export default function AngleViewer({ angles, alt, className }: { angles: Produc
         ))}
         {n > 1 && (
           <span className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-neutral-950/70 px-2.5 py-1 text-[11px] font-medium text-neutral-200 ring-1 ring-white/10 backdrop-blur">
-            <Rotate3d aria-hidden className="size-3.5 text-brand" /> Arraste para girar
+            <Rotate3d aria-hidden className="size-3.5 text-brand" /> {n === 2 ? "Arraste para virar" : "Arraste para girar"}
+          </span>
+        )}
+        {illustrative && (
+          <span className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-neutral-950/70 px-2 py-0.5 text-[10px] font-medium text-neutral-400 ring-1 ring-white/10 backdrop-blur">
+            Prévia ilustrativa
           </span>
         )}
         {/* posição no giro */}

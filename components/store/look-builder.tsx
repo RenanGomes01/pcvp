@@ -1,11 +1,12 @@
 "use client";
 
 import { priceLabel, Segmented, SizePicker, Swatches } from "@/components/store/controls";
-import { CATEGORY_LABEL, checkoutUrl, SIZES, type Category, type Gender, type OrderLine, type Product, type Size } from "@/config/store";
+import { CATEGORY_LABEL, checkoutUrl, SIZES, type Category, type FrameRegion, type Gender, type Look, type OrderLine, type Product, type Size } from "@/config/store";
 import { cn } from "@/lib/utils";
 import PcvpRabbit from "@/components/site/pcvp-rabbit";
 import { ArrowUpRight, RotateCcw, Shirt } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Image from "next/image";
 import { useState, type ReactNode } from "react";
 
 type TopCategory = Exclude<Category, "short">;
@@ -13,17 +14,26 @@ const TOPS: TopCategory[] = ["regata", "manga-media", "manga-longa"];
 
 type ViewMode = "conjunto" | "camisa" | "short";
 
-/**
- * Enquadramento de cada modo (canvas 600×900 do modelo, origem no centro):
- * `scale` amplia e `y` (em % da altura do palco) leva o trecho escolhido ao
- * centro. Camisa: y ≈ 10–575 (cabeça até a barra). Short: y ≈ 445–915
- * (cintura até os pés). Fórmula: y% = (450 − centro) / 900 × scale × 100.
- */
-const FRAMING: Record<ViewMode, { scale: number; y: string; caption: string }> = {
-  conjunto: { scale: 1, y: "0%", caption: "Corpo inteiro" },
-  camisa: { scale: 1.6, y: "28.1%", caption: "Da cintura para cima" },
-  short: { scale: 1.9, y: "-48.6%", caption: "Da cintura para baixo" },
+const CAPTION: Record<ViewMode, string> = {
+  conjunto: "Corpo inteiro",
+  camisa: "Da cintura para cima",
+  short: "Da cintura para baixo",
 };
+
+/** Trechos do modelo ilustrado (canvas 600×900): cabeça→barra e cintura→pés. */
+const ILLUSTRATION_FRAMING: Look["framing"] = { camisa: [0.011, 0.639], short: [0.494, 1.017] };
+
+/**
+ * "Câmera" de cada modo: amplia o trecho [topo, base] (frações da altura) até
+ * ocupar o palco e o centraliza. Origem no centro, então
+ * y% = (0,5 − centro) × escala × 100.
+ */
+function camera(mode: ViewMode, framing: Look["framing"]) {
+  if (mode === "conjunto") return { scale: 1, y: "0%" };
+  const [a, b]: FrameRegion = framing[mode];
+  const scale = Math.min(2.2, 1 / (b - a));
+  return { scale, y: `${((0.5 - (a + b) / 2) * scale * 100).toFixed(2)}%` };
+}
 
 const BUY_LABEL: Record<ViewMode, string> = {
   conjunto: "Garantir este conjunto",
@@ -43,8 +53,9 @@ const BUY_LABEL: Record<ViewMode, string> = {
  * modo: conjunto (2 peças) ou só a peça em foco — sempre como `OrderLine[]`,
  * pronto para um checkout nativo no futuro.
  */
-export default function LookBuilder({ products }: { products: Product[] }) {
+export default function LookBuilder({ products, looks = [] }: { products: Product[]; looks?: Look[] }) {
   const reduced = useReducedMotion();
+  const [side, setSide] = useState<"frente" | "costas">("frente");
   const [gender, setGender] = useState<Exclude<Gender, "unissex">>("masculino");
   const [mode, setMode] = useState<ViewMode>("conjunto");
   const [topCat, setTopCat] = useState<TopCategory>("regata");
@@ -61,6 +72,16 @@ export default function LookBuilder({ products }: { products: Product[] }) {
   // a cor escolhida pode não existir na peça nova: cai na primeira
   const topVariant = top?.variants.find((v) => v.id === topColor) ?? top?.variants[0];
   const shortVariant = short?.variants.find((v) => v.id === shortColor) ?? short?.variants[0];
+
+  // combinação com foto real de corpo inteiro? (senão, modelo ilustrado + recortes)
+  const look = looks.find(
+    (l) =>
+      l.gender === gender &&
+      l.top.slug === top?.slug &&
+      l.top.color === topVariant?.id &&
+      l.short.slug === short?.slug &&
+      l.short.color === shortVariant?.id,
+  );
 
   const wantsTop = mode !== "short";
   const wantsShort = mode !== "camisa";
@@ -81,10 +102,12 @@ export default function LookBuilder({ products }: { products: Product[] }) {
         animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
         exit: { opacity: 0, y: 14, scale: 1.02, filter: "blur(4px)" },
       };
-  const frame = FRAMING[mode];
+  const cam = camera(mode, look?.framing ?? ILLUSTRATION_FRAMING);
+  const caption = CAPTION[mode];
 
   const reset = () => {
     setMode("conjunto");
+    setSide("frente");
     setTopCat("regata");
     setTopColor("laranja");
     setShortColor("preto");
@@ -116,56 +139,108 @@ export default function LookBuilder({ products }: { products: Product[] }) {
           <span aria-hidden className="pointer-events-none absolute inset-x-[10%] top-[6%] h-2/3 rounded-full bg-brand/15 blur-3xl" />
           <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-white/[0.05] to-transparent" />
           <PcvpRabbit className="pointer-events-none absolute top-5 right-5 z-[1] w-10 text-white/10" />
+          <div className="absolute top-3 left-3 z-[2]">
+            <AnimatePresence initial={false} mode="wait">
+              {look ? (
+                <motion.div animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} initial={{ opacity: 0, y: -6 }} key="lados" transition={{ duration: 0.2 }}>
+                  <Segmented
+                    id="look-lado"
+                    label="Lado da foto"
+                    onChange={setSide}
+                    options={[
+                      { value: "frente", label: "Frente" },
+                      { value: "costas", label: "Costas" },
+                    ]}
+                    size="sm"
+                    value={side}
+                  />
+                </motion.div>
+              ) : (
+                <motion.span
+                  animate={{ opacity: 1, y: 0 }}
+                  className="block rounded-full bg-neutral-950/70 px-2.5 py-1 text-[10px] font-medium text-neutral-400 ring-1 ring-white/10 backdrop-blur"
+                  exit={{ opacity: 0, y: -6 }}
+                  initial={{ opacity: 0, y: -6 }}
+                  key="previa"
+                  transition={{ duration: 0.2 }}
+                >
+                  Prévia ilustrativa · foto real em breve
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </div>
 
           <div
-            aria-label={`Modelo ${gender} vestindo ${top?.name ?? ""} ${topVariant?.name ?? ""} e ${short?.name ?? ""} ${shortVariant?.name ?? ""}. Visualização: ${frame.caption}.`}
+            aria-label={`${look ? `Foto real (${side})` : "Prévia ilustrativa"}: atleta vestindo ${top?.name ?? ""} ${topVariant?.name ?? ""} e ${short?.name ?? ""} ${shortVariant?.name ?? ""}. Visualização: ${caption}.`}
             className="relative mx-auto aspect-[2/3] max-h-[min(58dvh,640px)] w-full max-w-[420px] lg:max-h-[min(72dvh,640px)]"
             role="img"
           >
             {/* câmera: escala + deslocamento por modo */}
             <motion.div
-              animate={{ scale: frame.scale, y: frame.y }}
+              animate={{ scale: cam.scale, y: cam.y }}
               className="absolute inset-0 origin-center will-change-transform"
               initial={false}
               transition={reduced ? { duration: 0 } : { duration: 0.85, ease: [0.65, 0, 0.35, 1] }}
             >
               <AnimatePresence initial={false}>
-                <motion.img
-                  alt=""
-                  animate={{ opacity: 1 }}
-                  className="pointer-events-none absolute inset-0 size-full object-contain select-none"
-                  draggable={false}
-                  exit={{ opacity: 0 }}
-                  initial={{ opacity: 0 }}
-                  key={gender}
-                  src={`/uniformes/modelo/${gender}.svg`}
-                  transition={{ duration: 0.4 }}
-                />
-              </AnimatePresence>
-              <AnimatePresence initial={false}>
-                {shortVariant && (
-                  <motion.img
-                    {...dress}
-                    alt=""
-                    className="pointer-events-none absolute inset-0 size-full object-contain select-none"
-                    draggable={false}
-                    key={shortVariant.cutoutImage}
-                    src={shortVariant.cutoutImage}
+                {look ? (
+                  // foto real: caimento de verdade, frente ou costas (next/image entrega WebP no tamanho da tela)
+                  <motion.div
+                    animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+                    className="absolute inset-0"
+                    exit={{ opacity: 0, filter: "blur(4px)" }}
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.015, filter: "blur(6px)" }}
+                    key={`${look.id}-${side}`}
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                )}
-              </AnimatePresence>
-              <AnimatePresence initial={false}>
-                {topVariant && (
-                  <motion.img
-                    {...dress}
-                    alt=""
-                    className="pointer-events-none absolute inset-0 size-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.25)] select-none"
-                    draggable={false}
-                    key={topVariant.cutoutImage}
-                    src={topVariant.cutoutImage}
-                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                  />
+                  >
+                    <Image
+                      alt=""
+                      className="pointer-events-none object-contain select-none"
+                      draggable={false}
+                      fill
+                      priority
+                      sizes="(min-width: 1024px) 840px, 100vw"
+                      src={look[side]}
+                    />
+                  </motion.div>
+                ) : (
+                  // prévia ilustrativa: modelo desenhado + recortes das peças
+                  <motion.div
+                    animate={{ opacity: 1 }}
+                    className="absolute inset-0"
+                    exit={{ opacity: 0 }}
+                    initial={{ opacity: 0 }}
+                    key={`ilustracao-${gender}`}
+                    transition={{ duration: 0.4 }}
+                  >
+                    <motion.img alt="" className="pointer-events-none absolute inset-0 size-full object-contain select-none" draggable={false} src={`/uniformes/modelo/${gender}.svg`} />
+                    <AnimatePresence initial={false}>
+                      {shortVariant && (
+                        <motion.img
+                          {...dress}
+                          alt=""
+                          className="pointer-events-none absolute inset-0 size-full object-contain select-none"
+                          draggable={false}
+                          key={shortVariant.cutoutImage}
+                          src={shortVariant.cutoutImage}
+                          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                        />
+                      )}
+                    </AnimatePresence>
+                    <AnimatePresence initial={false}>
+                      {topVariant && (
+                        <motion.img
+                          {...dress}
+                          alt=""
+                          className="pointer-events-none absolute inset-0 size-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.25)] select-none"
+                          draggable={false}
+                          key={topVariant.cutoutImage}
+                          src={topVariant.cutoutImage}
+                          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                        />
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
                 )}
               </AnimatePresence>
             </motion.div>
@@ -182,7 +257,7 @@ export default function LookBuilder({ products }: { products: Product[] }) {
                 key={mode}
                 transition={{ duration: 0.2 }}
               >
-                {frame.caption}
+                {caption}
               </motion.span>
             </AnimatePresence>
           </span>

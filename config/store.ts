@@ -33,6 +33,8 @@ export type ProductVariant = {
   angles: ProductAngle[];
   /** PNG recortado (2:3, 1200×1800 ou 600×900, fundo transparente) alinhado ao modelo do provador. */
   cutoutImage: string;
+  /** Fotos reais (true) ou placeholders ilustrativos (false): define o aviso "Prévia ilustrativa". */
+  photo: boolean;
   inStock: boolean;
 };
 
@@ -91,7 +93,7 @@ export const storeConfig = {
   whatsapp: "5565999826809",
   /** "external": pedido por link. Futuro: "native" (carrinho + pagamento no site). */
   checkout: "external" as "external" | "native",
-  note: "Imagens ilustrativas. Produção sob encomenda: confirmamos valor, prazo e entrega pelo WhatsApp.",
+  note: "Peças sem foto real aparecem como prévia ilustrativa. Produção sob encomenda: confirmamos valor, prazo e entrega pelo WhatsApp.",
 };
 
 /* -------------------------------------------------------------------------- */
@@ -107,13 +109,19 @@ const COLORS = {
 } as const;
 type ColorId = keyof typeof COLORS;
 
-function variant(slug: string, color: ColorId, inStock = true): ProductVariant {
+/**
+ * `photoAngles`: a cor tem FOTOS REAIS só destes ângulos (ex.: frente e costas).
+ * Sem ele, usa os 4 placeholders ilustrativos.
+ */
+function variant(slug: string, color: ColorId, inStock = true, photoAngles?: AngleKey[]): ProductVariant {
   const base = `/uniformes/${slug}/${color}`;
+  const keys = photoAngles ?? ANGLE_ORDER;
   return {
     id: color,
     ...COLORS[color],
-    angles: ANGLE_ORDER.map((key) => ({ key, label: ANGLE_LABEL[key], src: `${base}/${key}.png` })),
+    angles: keys.map((key) => ({ key, label: ANGLE_LABEL[key], src: `${base}/${key}.png` })),
     cutoutImage: `/uniformes/recortes/${slug}-${color}.png`,
+    photo: Boolean(photoAngles),
     inStock,
   };
 }
@@ -123,12 +131,14 @@ function product(
     colors: ColorId[];
     /** Cores esgotadas no momento. */
     soldOut?: ColorId[];
+    /** Cores com fotos reais e quais ângulos existem (ex.: `{ laranja: ["frente", "costas"] }`). */
+    photos?: Partial<Record<ColorId, AngleKey[]>>;
     sizes?: Size[];
     externalBuyUrl?: string;
   },
 ): Product {
-  const { colors, soldOut = [], sizes = SIZES, externalBuyUrl = WHATSAPP_ORDER_URL, ...rest } = p;
-  const variants = colors.map((c) => variant(p.slug, c, !soldOut.includes(c)));
+  const { colors, soldOut = [], photos = {}, sizes = SIZES, externalBuyUrl = WHATSAPP_ORDER_URL, ...rest } = p;
+  const variants = colors.map((c) => variant(p.slug, c, !soldOut.includes(c), photos[c]));
   return {
     id: p.slug,
     ...rest,
@@ -149,6 +159,7 @@ export const products: Product[] = [
     gender: "masculino",
     description: "Cava ampla para liberdade total no ataque e no bloqueio. Tecido leve com proteção UV.",
     colors: ["laranja", "preto"],
+    photos: { laranja: ["frente", "costas"] },
   }),
   product({
     slug: "regata-feminina",
@@ -165,6 +176,7 @@ export const products: Product[] = [
     gender: "masculino",
     description: "Manga até o meio do braço: protege do sol sem travar o movimento.",
     colors: ["laranja", "preto"],
+    photos: { laranja: ["frente", "costas"] },
   }),
   product({
     slug: "manga-media-feminina",
@@ -197,6 +209,7 @@ export const products: Product[] = [
     gender: "masculino",
     description: "Cós com cordão, secagem rápida e faixas laterais na cor da marca.",
     colors: ["preto", "laranja"],
+    photos: { preto: ["frente", "costas"] },
   }),
   product({
     slug: "short-feminino",
@@ -236,3 +249,48 @@ export function checkoutUrl(lines: OrderLine[]) {
   const url = lines.length === 1 ? lines[0].product.externalBuyUrl : WHATSAPP_ORDER_URL;
   return url.replace("{mensagem}", msg);
 }
+
+/* -------------------------------------------------------------------------- */
+/*                         looks reais (provador)                             */
+/* -------------------------------------------------------------------------- */
+
+/** Trecho vertical (frações da altura da foto, 0 = topo, 1 = base) enquadrado em cada modo. */
+export type FrameRegion = [top: number, bottom: number];
+
+/**
+ * Foto real de corpo inteiro de uma combinação. Quando o provador monta
+ * exatamente esta combinação, mostra a foto (frente/costas) no lugar do
+ * modelo ilustrado. Fotos: `public/uniformes/looks/<id>-{frente,costas}.png`
+ * (1200×1800, padronizadas por `scripts/uniformes-fotos.py`).
+ */
+export type Look = {
+  id: string;
+  gender: Exclude<Gender, "unissex">;
+  top: { slug: string; color: string };
+  short: { slug: string; color: string };
+  frente: string;
+  costas: string;
+  /** "Só Camisa": da cabeça até a barra; "Só Short": da cintura aos pés. */
+  framing: { camisa: FrameRegion; short: FrameRegion };
+};
+
+function look(id: string, gender: Look["gender"], top: Look["top"], short: Look["short"], framing: Look["framing"]): Look {
+  return { id, gender, top, short, framing, frente: `/uniformes/looks/${id}-frente.png`, costas: `/uniformes/looks/${id}-costas.png` };
+}
+
+export const looks: Look[] = [
+  look(
+    "masculino-regata-laranja-short-preto",
+    "masculino",
+    { slug: "regata-masculina", color: "laranja" },
+    { slug: "short-masculino", color: "preto" },
+    { camisa: [0.02, 0.64], short: [0.52, 0.985] },
+  ),
+  look(
+    "masculino-manga-media-laranja-short-preto",
+    "masculino",
+    { slug: "manga-media-masculina", color: "laranja" },
+    { slug: "short-masculino", color: "preto" },
+    { camisa: [0.02, 0.64], short: [0.52, 0.985] },
+  ),
+];
