@@ -2,3 +2,7 @@
 .env*
 # originais coloridos dos logos (o site usa as versões brancas de public/patrocinio)
 assets/
+
+# fotos brutas e ambiente de processamento (não vão para o deploy)
+/raw-uniformes/
+/.venv-fotos/
