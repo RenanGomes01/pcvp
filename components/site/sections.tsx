@@ -12,6 +12,7 @@ import ParticleText from "@/components/ui/particle-text";
 import Pipeline from "@/components/ui/pipeline";
 import { siteConfig } from "@/config/site";
 import { athleteToMember, type BentoView } from "@/lib/bento";
+import { useSiteHref } from "@/lib/use-site-href";
 import { cn, externalLinkProps } from "@/lib/utils";
 import { CtaButton } from "@/components/site/navbar";
 import type { InfoItem } from "@/config/site";
@@ -544,11 +545,13 @@ export function Steps() {
 
 export function Footer() {
   const { footer } = siteConfig;
+  // fora da home (ex.: /loja), "#secao" vira "/#secao"
+  const siteHref = useSiteHref();
   return (
     <footer className="overflow-hidden border-t border-white/5 pt-16 pb-[env(safe-area-inset-bottom,0px)]">
       <div className="mx-auto grid w-full max-w-[1680px] px-5 sm:px-8 lg:px-12 xl:px-16 gap-10 sm:grid-cols-2 md:grid-cols-4">
         <div>
-          <a className="flex items-center gap-2 text-lg font-semibold text-white" href="#inicio">
+          <a className="flex items-center gap-2 text-lg font-semibold text-white" href={siteHref("#inicio")}>
             <span aria-hidden className="size-6 rounded-full bg-brand" />
             {siteConfig.name}
           </a>
@@ -560,7 +563,7 @@ export function Footer() {
             <ul className="space-y-2">
               {col.links.map((l) => (
                 <li key={l.label}>
-                  <a className="text-sm text-neutral-300 transition-colors hover:text-white" href={l.href} {...externalLinkProps(l.href)}>
+                  <a className="text-sm text-neutral-300 transition-colors hover:text-white" href={siteHref(l.href)} {...externalLinkProps(l.href)}>
                     {l.label}
                   </a>
                 </li>

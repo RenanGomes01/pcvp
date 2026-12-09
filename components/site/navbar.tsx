@@ -1,10 +1,12 @@
 "use client";
 
 import { siteConfig } from "@/config/site";
+import { useSiteHref } from "@/lib/use-site-href";
 import { cn, externalLinkProps } from "@/lib/utils";
 import { ArrowDownRight, ChevronDown, Menu, X } from "lucide-react";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "motion/react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { type PointerEvent, useState } from "react";
 
 /**
@@ -72,6 +74,9 @@ export default function Navbar() {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { nav } = siteConfig;
+  // fora da home (ex.: /loja), "#secao" vira "/#secao"
+  const href = useSiteHref();
+  const pathname = usePathname();
 
   return (
     <motion.header
@@ -122,7 +127,7 @@ export default function Navbar() {
                           <li key={item.label}>
                             <a
                               className="block rounded-xl px-3 py-2.5 transition-colors hover:bg-white/5"
-                              href={item.href}
+                              href={href(item.href)}
                               onClick={() => setOpenGroup(null)}
                             >
                               <span className="block text-sm font-medium text-white">{item.label}</span>
@@ -138,22 +143,30 @@ export default function Navbar() {
                 </AnimatePresence>
               </li>
             ))}
-            {nav.links.map((link) => (
-              <li key={link.label}>
-                <a
-                  className="rounded-lg px-3 py-2 text-sm text-neutral-300 transition-colors hover:text-white"
-                  href={link.href}
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
+            {nav.links.map((link) => {
+              const current = link.href === pathname;
+              return (
+                <li key={link.label}>
+                  <a
+                    aria-current={current ? "page" : undefined}
+                    className={cn(
+                      "relative rounded-lg px-3 py-2 text-sm transition-colors hover:text-white",
+                      current ? "text-white" : "text-neutral-300",
+                    )}
+                    href={href(link.href)}
+                  >
+                    {link.label}
+                    {current && <span aria-hidden className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-brand" />}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="flex items-center gap-1 sm:gap-3">
             <a
               className="hidden text-sm text-neutral-300 transition-colors hover:text-white md:block"
-              href={nav.secondary.href}
+              href={href(nav.secondary.href)}
             >
               {nav.secondary.label}
             </a>
@@ -188,7 +201,7 @@ export default function Navbar() {
                     {group.items.map((item) => (
                       <a
                         className="block rounded-lg px-2 py-2 text-white hover:bg-white/5"
-                        href={item.href}
+                        href={href(item.href)}
                         key={item.label}
                         onClick={() => setMobileOpen(false)}
                       >
@@ -197,6 +210,26 @@ export default function Navbar() {
                     ))}
                   </div>
                 ))}
+                {/* Planos, Contato e Loja (no desktop ficam soltos na barra) */}
+                <div className="mb-3 flex flex-wrap gap-2 border-t border-white/10 px-2 pt-3">
+                  {nav.links.map((link) => {
+                    const current = link.href === pathname;
+                    return (
+                      <a
+                        aria-current={current ? "page" : undefined}
+                        className={cn(
+                          "rounded-full px-3.5 py-1.5 text-sm ring-1 transition-colors",
+                          current || link.href === "/loja" ? "bg-brand/15 text-brand ring-brand/40" : "text-white ring-white/15 hover:bg-white/5",
+                        )}
+                        href={href(link.href)}
+                        key={link.label}
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        {link.label}
+                      </a>
+                    );
+                  })}
+                </div>
                 <CtaButton
                   className="mt-2 flex w-full"
                   href={nav.cta.href}
@@ -219,6 +252,7 @@ export default function Navbar() {
  * tema escuro), pois o notch da navbar tem a cor oposta à do tema.
  */
 function MagneticLogo() {
+  const href = useSiteHref();
   const [hover, setHover] = useState(false);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -241,7 +275,7 @@ function MagneticLogo() {
     <a
       aria-label={`${siteConfig.name}: início`}
       className="relative -m-2 flex items-center p-2"
-      href="#inicio"
+      href={href("#inicio")}
       onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
       onPointerLeave={reset}
       onPointerMove={onMove}

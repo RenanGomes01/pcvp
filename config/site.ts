@@ -169,6 +169,7 @@ export const siteConfig = {
     links: [
       { label: "Planos", href: "#planos" },
       { label: "Contato", href: "#contato" },
+      { label: "Loja", href: "/loja" },
     ] satisfies NavItem[],
     secondary: { label: "Conheça o CT", href: "#treinos" },
     cta: { label: "Quero Treinar", href: "https://wa.me/5565999826809?text=Ol%C3%A1!%20Vim%20pelo%20site%20do%20PCVP%20e%20quero%20agendar%20um%20treino." },
@@ -1050,6 +1051,7 @@ export const siteConfig = {
           { label: "Início", href: "#inicio" },
           { label: "O time", href: "#time" },
           { label: "Treinos", href: "#treinos" },
+          { label: "Loja", href: "/loja" },
         ],
       },
       {
