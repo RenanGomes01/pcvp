@@ -6,3 +6,5 @@ assets/
 # fotos brutas e ambiente de processamento (não vão para o deploy)
 /raw-uniformes/
 /.venv-fotos/
+/raw-pecas/
+/public/uniformes/_conferencia-pecas.png

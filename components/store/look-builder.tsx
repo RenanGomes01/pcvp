@@ -1,7 +1,7 @@
 "use client";
 
 import { priceLabel, Segmented, SizePicker, Swatches } from "@/components/store/controls";
-import { CATEGORY_LABEL, checkoutUrl, SIZES, type Category, type FrameRegion, type Gender, type Look, type OrderLine, type Product, type Size } from "@/config/store";
+import { CATEGORY_LABEL, checkoutUrl, SIZES, type Category, type FrameRegion, type Gender, type ModelPhoto, type OrderLine, type Product, type ProductVariant, type Size } from "@/config/store";
 import { cn } from "@/lib/utils";
 import PcvpRabbit from "@/components/site/pcvp-rabbit";
 import { ArrowUpRight, RotateCcw, Shirt } from "lucide-react";
@@ -20,15 +20,27 @@ const CAPTION: Record<ViewMode, string> = {
   short: "Da cintura para baixo",
 };
 
-/** Trechos do modelo ilustrado (canvas 600×900): cabeça→barra e cintura→pés. */
-const ILLUSTRATION_FRAMING: Look["framing"] = { camisa: [0.011, 0.639], short: [0.494, 1.017] };
+type Side = "frente" | "costas";
+
+/**
+ * Sem foto de modelo: as fotos das próprias peças montadas como um look
+ * estendido (camisa por cima da cintura do short). Trechos do palco, em
+ * frações da altura: camisa 0–58%, short 44–100%.
+ */
+const FLAT = { camisa: [0, 0.58] as FrameRegion, short: [0.44, 1] as FrameRegion };
+const FLAT_FRAMING: ModelPhoto["framing"] = { camisa: [0, 0.6], short: [0.43, 1] };
+
+/** Foto do lado pedido; peça sem costas cai na frente. */
+function angleSrc(v: ProductVariant | undefined, side: Side) {
+  return v?.angles.find((a) => a.key === side)?.src ?? v?.angles[0]?.src;
+}
 
 /**
  * "Câmera" de cada modo: amplia o trecho [topo, base] (frações da altura) até
  * ocupar o palco e o centraliza. Origem no centro, então
  * y% = (0,5 − centro) × escala × 100.
  */
-function camera(mode: ViewMode, framing: Look["framing"]) {
+function camera(mode: ViewMode, framing: ModelPhoto["framing"]) {
   if (mode === "conjunto") return { scale: 1, y: "0%" };
   const [a, b]: FrameRegion = framing[mode];
   const scale = Math.min(2.2, 1 / (b - a));
@@ -42,10 +54,11 @@ const BUY_LABEL: Record<ViewMode, string> = {
 };
 
 /**
- * Provador "Monte seu Look": modelo ilustrado (masculino/feminino, em
- * `public/uniformes/modelo/`) e, por cima, os recortes PNG das peças
- * (`cutoutImage`, mesmo enquadre 600×900 do modelo). Trocar uma peça faz a
- * nova "vestir" de cima para baixo.
+ * Provador "Monte seu Look".
+ * - Com foto de modelo real da combinação (`modelPhotos`, em
+ *   `public/uniformes/modelo-real/`): mostra a foto, frente ou costas.
+ * - Sem ela: monta o look com as fotos das próprias peças (camisa sobre o
+ *   short), também com frente/costas. Nunca desenha boneco.
  *
  * Modos "Conjunto" / "Só Camisa" / "Só Short": a "câmera" (escala +
  * deslocamento) anima entre o corpo inteiro e o recorte da cintura para cima
@@ -53,9 +66,9 @@ const BUY_LABEL: Record<ViewMode, string> = {
  * modo: conjunto (2 peças) ou só a peça em foco — sempre como `OrderLine[]`,
  * pronto para um checkout nativo no futuro.
  */
-export default function LookBuilder({ products, looks = [] }: { products: Product[]; looks?: Look[] }) {
+export default function LookBuilder({ products, models = [] }: { products: Product[]; models?: ModelPhoto[] }) {
   const reduced = useReducedMotion();
-  const [side, setSide] = useState<"frente" | "costas">("frente");
+  const [side, setSide] = useState<Side>("frente");
   const [gender, setGender] = useState<Exclude<Gender, "unissex">>("masculino");
   const [mode, setMode] = useState<ViewMode>("conjunto");
   const [topCat, setTopCat] = useState<TopCategory>("regata");
@@ -73,8 +86,8 @@ export default function LookBuilder({ products, looks = [] }: { products: Produc
   const topVariant = top?.variants.find((v) => v.id === topColor) ?? top?.variants[0];
   const shortVariant = short?.variants.find((v) => v.id === shortColor) ?? short?.variants[0];
 
-  // combinação com foto real de corpo inteiro? (senão, modelo ilustrado + recortes)
-  const look = looks.find(
+  // combinação com foto de modelo real? (senão, look montado com as fotos das peças)
+  const look = models.find(
     (l) =>
       l.gender === gender &&
       l.top.slug === top?.slug &&
@@ -102,7 +115,9 @@ export default function LookBuilder({ products, looks = [] }: { products: Produc
         animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
         exit: { opacity: 0, y: 14, scale: 1.02, filter: "blur(4px)" },
       };
-  const cam = camera(mode, look?.framing ?? ILLUSTRATION_FRAMING);
+  const cam = camera(mode, look?.framing ?? FLAT_FRAMING);
+  const realPieces = Boolean(topVariant?.photo && shortVariant?.photo);
+  const badge = look ? null : realPieces ? "Peças reais · modelo em breve" : "Prévia ilustrativa";
   const caption = CAPTION[mode];
 
   const reset = () => {
@@ -140,38 +155,35 @@ export default function LookBuilder({ products, looks = [] }: { products: Produc
           <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-white/[0.05] to-transparent" />
           <PcvpRabbit className="pointer-events-none absolute top-5 right-5 z-[1] w-10 text-white/10" />
           <div className="absolute top-3 left-3 z-[2]">
-            <AnimatePresence initial={false} mode="wait">
-              {look ? (
-                <motion.div animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} initial={{ opacity: 0, y: -6 }} key="lados" transition={{ duration: 0.2 }}>
-                  <Segmented
-                    id="look-lado"
-                    label="Lado da foto"
-                    onChange={setSide}
-                    options={[
-                      { value: "frente", label: "Frente" },
-                      { value: "costas", label: "Costas" },
-                    ]}
-                    size="sm"
-                    value={side}
-                  />
-                </motion.div>
-              ) : (
-                <motion.span
-                  animate={{ opacity: 1, y: 0 }}
-                  className="block rounded-full bg-neutral-950/70 px-2.5 py-1 text-[10px] font-medium text-neutral-400 ring-1 ring-white/10 backdrop-blur"
-                  exit={{ opacity: 0, y: -6 }}
-                  initial={{ opacity: 0, y: -6 }}
-                  key="previa"
-                  transition={{ duration: 0.2 }}
-                >
-                  Prévia ilustrativa · foto real em breve
-                </motion.span>
-              )}
-            </AnimatePresence>
+            <Segmented
+              id="look-lado"
+              label="Lado"
+              onChange={setSide}
+              options={[
+                { value: "frente", label: "Frente" },
+                { value: "costas", label: "Costas" },
+              ]}
+              size="sm"
+              value={side}
+            />
           </div>
+          <AnimatePresence initial={false}>
+            {badge && (
+              <motion.span
+                animate={{ opacity: 1, y: 0 }}
+                className="pointer-events-none absolute right-4 bottom-4 z-[2] max-w-[55%] truncate rounded-full bg-neutral-950/70 px-2.5 py-1 text-[10px] font-medium text-neutral-300 ring-1 ring-white/10 backdrop-blur"
+                exit={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 6 }}
+                key={badge}
+                transition={{ duration: 0.2 }}
+              >
+                {badge}
+              </motion.span>
+            )}
+          </AnimatePresence>
 
           <div
-            aria-label={`${look ? `Foto real (${side})` : "Prévia ilustrativa"}: atleta vestindo ${top?.name ?? ""} ${topVariant?.name ?? ""} e ${short?.name ?? ""} ${shortVariant?.name ?? ""}. Visualização: ${caption}.`}
+            aria-label={`${look ? `Modelo (${side})` : `Look montado com as peças (${side})`}: ${top?.name ?? ""} ${topVariant?.name ?? ""} e ${short?.name ?? ""} ${shortVariant?.name ?? ""}. Visualização: ${caption}.`}
             className="relative mx-auto aspect-[2/3] max-h-[min(58dvh,640px)] w-full max-w-[420px] lg:max-h-[min(72dvh,640px)]"
             role="img"
           >
@@ -204,42 +216,10 @@ export default function LookBuilder({ products, looks = [] }: { products: Produc
                     />
                   </motion.div>
                 ) : (
-                  // prévia ilustrativa: modelo desenhado + recortes das peças
-                  <motion.div
-                    animate={{ opacity: 1 }}
-                    className="absolute inset-0"
-                    exit={{ opacity: 0 }}
-                    initial={{ opacity: 0 }}
-                    key={`ilustracao-${gender}`}
-                    transition={{ duration: 0.4 }}
-                  >
-                    <motion.img alt="" className="pointer-events-none absolute inset-0 size-full object-contain select-none" draggable={false} src={`/uniformes/modelo/${gender}.svg`} />
-                    <AnimatePresence initial={false}>
-                      {shortVariant && (
-                        <motion.img
-                          {...dress}
-                          alt=""
-                          className="pointer-events-none absolute inset-0 size-full object-contain select-none"
-                          draggable={false}
-                          key={shortVariant.cutoutImage}
-                          src={shortVariant.cutoutImage}
-                          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                        />
-                      )}
-                    </AnimatePresence>
-                    <AnimatePresence initial={false}>
-                      {topVariant && (
-                        <motion.img
-                          {...dress}
-                          alt=""
-                          className="pointer-events-none absolute inset-0 size-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.25)] select-none"
-                          draggable={false}
-                          key={topVariant.cutoutImage}
-                          src={topVariant.cutoutImage}
-                          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                        />
-                      )}
-                    </AnimatePresence>
+                  // sem modelo: look montado com as fotos das peças (short atrás, camisa por cima)
+                  <motion.div animate={{ opacity: 1 }} className="absolute inset-0" exit={{ opacity: 0 }} initial={{ opacity: 0 }} key="pecas" transition={{ duration: 0.4 }}>
+                    <Piece dress={dress} region={FLAT.short} src={angleSrc(shortVariant, side)} />
+                    <Piece dress={dress} region={FLAT.camisa} shadow src={angleSrc(topVariant, side)} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -404,6 +384,29 @@ export default function LookBuilder({ products, looks = [] }: { products: Produc
           </p>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Uma peça do look montado, ocupando a faixa vertical `region` do palco. */
+function Piece({ src, region, shadow, dress }: { src?: string; region: FrameRegion; shadow?: boolean; dress: Record<string, object> }) {
+  const [a, b] = region;
+  return (
+    <div className="absolute inset-x-0" style={{ top: `${a * 100}%`, height: `${(b - a) * 100}%` }}>
+      <AnimatePresence initial={false}>
+        {src && (
+          <motion.div {...dress} className="absolute inset-0" key={src} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+            <Image
+              alt=""
+              className={cn("pointer-events-none object-contain select-none", shadow && "drop-shadow-[0_10px_14px_rgba(0,0,0,0.35)]")}
+              draggable={false}
+              fill
+              sizes="(min-width: 1024px) 900px, 160vw"
+              src={src}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

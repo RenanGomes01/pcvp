@@ -31,8 +31,6 @@ export type ProductVariant = {
   swatchAccent?: string;
   /** Fotos dos ângulos, na ordem do giro (frente → lado → costas → lado). */
   angles: ProductAngle[];
-  /** PNG recortado (2:3, 1200×1800 ou 600×900, fundo transparente) alinhado ao modelo do provador. */
-  cutoutImage: string;
   /** Fotos reais (true) ou placeholders ilustrativos (false): define o aviso "Prévia ilustrativa". */
   photo: boolean;
   inStock: boolean;
@@ -49,9 +47,8 @@ export type Product = {
   price?: number;
   sizes: Size[];
   variants: ProductVariant[];
-  /** Ângulos e recorte da cor padrão (a 1ª variante). */
+  /** Ângulos da cor padrão (a 1ª variante). */
   angles: ProductAngle[];
-  cutoutImage: string;
   /**
    * Link de compra/pedido da peça. Padrão: WhatsApp da loja. Pode ser trocado
    * por uma loja externa ou formulário; `{mensagem}` no link vira o texto do
@@ -120,14 +117,13 @@ function variant(slug: string, color: ColorId, inStock = true, photoAngles?: Ang
     id: color,
     ...COLORS[color],
     angles: keys.map((key) => ({ key, label: ANGLE_LABEL[key], src: `${base}/${key}.png` })),
-    cutoutImage: `/uniformes/recortes/${slug}-${color}.png`,
     photo: Boolean(photoAngles),
     inStock,
   };
 }
 
 function product(
-  p: Omit<Product, "id" | "angles" | "cutoutImage" | "variants" | "sizes" | "inStock" | "externalBuyUrl"> & {
+  p: Omit<Product, "id" | "angles" | "variants" | "sizes" | "inStock" | "externalBuyUrl"> & {
     colors: ColorId[];
     /** Cores esgotadas no momento. */
     soldOut?: ColorId[];
@@ -146,7 +142,6 @@ function product(
     variants,
     externalBuyUrl,
     angles: variants[0].angles,
-    cutoutImage: variants[0].cutoutImage,
     inStock: variants.some((v) => v.inStock),
   };
 }
@@ -251,19 +246,21 @@ export function checkoutUrl(lines: OrderLine[]) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*                         looks reais (provador)                             */
+/*                     modelos reais do provador                              */
 /* -------------------------------------------------------------------------- */
 
 /** Trecho vertical (frações da altura da foto, 0 = topo, 1 = base) enquadrado em cada modo. */
 export type FrameRegion = [top: number, bottom: number];
 
 /**
- * Foto real de corpo inteiro de uma combinação. Quando o provador monta
- * exatamente esta combinação, mostra a foto (frente/costas) no lugar do
- * modelo ilustrado. Fotos: `public/uniformes/looks/<id>-{frente,costas}.png`
- * (1200×1800, padronizadas por `scripts/uniformes-fotos.py`).
+ * Foto de um(a) modelo real vestindo uma combinação. Quando o provador monta
+ * exatamente esta combinação, mostra a foto (frente/costas). Sem foto, o
+ * provador monta o look com as fotos das próprias peças.
+ *
+ * Arquivos: `public/uniformes/modelo-real/<id>-{frente,costas}.png`, 2:3
+ * (ex.: 1200×1800), fundo transparente ou neutro, corpo inteiro centralizado.
  */
-export type Look = {
+export type ModelPhoto = {
   id: string;
   gender: Exclude<Gender, "unissex">;
   top: { slug: string; color: string };
@@ -274,23 +271,24 @@ export type Look = {
   framing: { camisa: FrameRegion; short: FrameRegion };
 };
 
-function look(id: string, gender: Look["gender"], top: Look["top"], short: Look["short"], framing: Look["framing"]): Look {
-  return { id, gender, top, short, framing, frente: `/uniformes/looks/${id}-frente.png`, costas: `/uniformes/looks/${id}-costas.png` };
+/** Cadastra uma foto de modelo real (ver `ModelPhoto`). */
+export function modelPhoto(
+  id: string,
+  gender: ModelPhoto["gender"],
+  top: ModelPhoto["top"],
+  short: ModelPhoto["short"],
+  framing: ModelPhoto["framing"] = { camisa: [0.02, 0.62], short: [0.5, 0.99] },
+): ModelPhoto {
+  const base = `/uniformes/modelo-real/${id}`;
+  return { id, gender, top, short, framing, frente: `${base}-frente.png`, costas: `${base}-costas.png` };
 }
 
-export const looks: Look[] = [
-  look(
-    "masculino-regata-laranja-short-preto",
-    "masculino",
-    { slug: "regata-masculina", color: "laranja" },
-    { slug: "short-masculino", color: "preto" },
-    { camisa: [0.02, 0.64], short: [0.52, 0.985] },
-  ),
-  look(
-    "masculino-manga-media-laranja-short-preto",
-    "masculino",
-    { slug: "manga-media-masculina", color: "laranja" },
-    { slug: "short-masculino", color: "preto" },
-    { camisa: [0.02, 0.64], short: [0.52, 0.985] },
-  ),
-];
+/**
+ * Fotos de modelos reais disponíveis. Vazio até as fotos finais chegarem em
+ * `public/uniformes/modelo-real/`. Exemplo:
+ *
+ *   modelPhoto("masculino-regata-laranja-short-preto", "masculino",
+ *     { slug: "regata-masculina", color: "laranja" },
+ *     { slug: "short-masculino", color: "preto" }),
+ */
+export const modelPhotos: ModelPhoto[] = [];

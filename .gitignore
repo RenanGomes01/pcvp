@@ -46,3 +46,7 @@ next-env.d.ts
 # fotos brutas dos uniformes (processadas para public/uniformes/ por scripts/uniformes-fotos.py)
 /raw-uniformes/
 /.venv-fotos/
+
+# fotos brutas das peças e folha de conferência (geradas por scripts/uniformes-fotos.py)
+/raw-pecas/
+/public/uniformes/_conferencia-pecas.png

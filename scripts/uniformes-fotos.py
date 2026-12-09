@@ -1,38 +1,52 @@
 """
-Processa as fotos reais dos uniformes (pasta raw-uniformes/, fora do Git):
-remove o fundo com rembg, limpa sobras (cama, tomada, porta) e padroniza o
-enquadramento em PNG transparente dentro de public/uniformes/.
+Processa as fotos reais das PEÇAS (estendidas sobre o lençol) da pasta
+raw-pecas/ (fora do Git): remove o fundo com rembg, descarta objetos soltos
+(celular, carregador, chinelo nas bordas) e padroniza o enquadramento em PNG
+transparente dentro de public/uniformes/.
 
-Uso (ambiente Python isolado com rembg + Pillow):
-    python scripts/uniformes-fotos.py
+Uso (ambiente isolado com uv + Python 3.12):
+    uv venv --python 3.12 .venv-fotos
+    uv pip install --python .venv-fotos/bin/python "rembg[cpu]" pillow
+    .venv-fotos/bin/python scripts/uniformes-fotos.py [--conferencia caminho.png] [--modelo isnet-general-use]
 
-Saídas:
-  public/uniformes/regata-masculina/laranja/{frente,costas}.png        1600×2000 (4:5)
-  public/uniformes/manga-media-masculina/laranja/{frente,costas}.png   1600×2000
-  public/uniformes/short-masculino/preto/{frente,costas}.png           1600×2000 (cintura → pés)
-  public/uniformes/looks/<look>-{frente,costas}.png                    1200×1800 (2:3, corpo inteiro)
-
-Os looks saem todos na MESMA escala e posição (altura do corpo = 93% da
-foto, topo a 3,5%, centralizado), por isso o provador troca de foto sem pular
-e os modos "Só Camisa"/"Só Short" usam o mesmo enquadramento.
+Saídas (1600×2000, 4:5, peça centralizada com a mesma margem):
+  public/uniformes/regata-masculina/laranja/{frente,costas}.png
+  public/uniformes/manga-media-masculina/laranja/{frente,costas}.png
+  public/uniformes/short-masculino/preto/{frente,costas}.png
+  folha de conferência (padrão: public/uniformes/_conferencia-pecas.png)
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 from rembg import new_session, remove
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW = ROOT / "raw-uniformes"
+RAW = ROOT / "raw-pecas"
 OUT = ROOT / "public" / "uniformes"
 
-# Onde começa o short (fração da altura do corpo, do topo da cabeça aos pés),
-# ajustado olhando as fotos: logo abaixo da barra da regata.
-SHORT_TOP = {"frente": 0.59, "costas": 0.59}
+# destino → arquivo bruto (sem extensão). As fotos da regata vieram com os
+# nomes trocados (o arquivo "regata-frente" mostra as costas): corrigido aqui.
+PIECES = {
+    "regata-masculina/laranja/frente": "regata-costas",
+    "regata-masculina/laranja/costas": "regata-frente",
+    "manga-media-masculina/laranja/frente": "manga-media-frente",
+    "manga-media-masculina/laranja/costas": "manga-media-costas",
+    "short-masculino/preto/frente": "short-frente",
+    "short-masculino/preto/costas": "short-costas",
+}
 
-SESSION = new_session("isnet-general-use")
+W, H = 1600, 2000
+
+
+def arg(flag: str, default: str | None = None) -> str | None:
+    return sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else default
+
+
+SESSION = new_session(arg("--modelo", "isnet-general-use"))
 
 
 def source(name: str) -> Path:
@@ -40,129 +54,104 @@ def source(name: str) -> Path:
         p = RAW / f"{name}{ext}"
         if p.exists():
             return p
-    raise FileNotFoundError(f"raw-uniformes/{name}.(jpeg|jpg|png)")
+    raise FileNotFoundError(f"raw-pecas/{name}.(jpeg|jpg|png)")
 
 
 def cutout(name: str) -> Image.Image:
-    """Remove o fundo e mantém só a pessoa (maior região conectada)."""
     img = ImageOps.exif_transpose(Image.open(source(name))).convert("RGB")
-    # fotos de 3120×4160 são reduzidas antes (mais rápido, mesma qualidade final)
     if max(img.size) > 2400:
         img.thumbnail((1800, 2400), Image.LANCZOS)
-    rgba = remove(img, session=SESSION, post_process_mask=True)
+    rgba = remove(img, session=SESSION)
     a = np.array(rgba.getchannel("A"))
-    solid = a > 40
+    solid = a > 128
+    # só a peça: maior região conectada (descarta celular, chinelo etc.)
     labels, n = ndimage.label(solid)
-    if n > 1:
-        sizes = ndimage.sum(solid, labels, range(1, n + 1))
-        keep = labels == (int(np.argmax(sizes)) + 1)
-        # o que estiver colado no corpo (ex.: dedos semitransparentes) fica
-        keep = ndimage.binary_dilation(keep, iterations=6)
-        a = np.where(keep, a, 0)
-    a = np.where(a < 12, 0, a).astype(np.uint8)
-    rgba.putalpha(Image.fromarray(a))
+    if n == 0:
+        raise RuntimeError(f"{name}: nada detectado")
+    sizes = ndimage.sum(solid, labels, range(1, n + 1))
+    piece = labels == (int(np.argmax(sizes)) + 1)
+    # buracos internos (área escura do degradê confundida com fundo) são
+    # preenchidos: nada da estampa fica transparente
+    filled = ndimage.binary_fill_holes(piece)
+    # remove fiapos finos (etiqueta, linha solta) sem afinar o contorno
+    opened = ndimage.binary_opening(filled, structure=np.ones((3, 3)), iterations=4)
+    lab, k = ndimage.label(opened)
+    if k:
+        filled = lab == (int(np.argmax(ndimage.sum(opened, lab, range(1, k + 1)))) + 1)
+    # mantém a suavidade do rembg só numa faixa fina do contorno
+    near = ndimage.binary_dilation(filled, iterations=3)
+    inner = ndimage.binary_erosion(filled, iterations=3)
+    alpha = np.where(inner, 255, np.where(near, a, 0)).astype(np.uint8)
+    # etiqueta pendurada abaixo da barra: linhas do fim com menos de 25% da
+    # largura da peça são descartadas
+    widths = (alpha > 128).sum(axis=1)
+    rows = np.where(widths > 0)[0]
+    y = rows[-1]
+    while y > rows[0] and widths[y] < widths.max() * 0.25:
+        y -= 1
+    alpha[y + 1 :] = 0
+    rgba.putalpha(Image.fromarray(alpha).filter(ImageFilter.GaussianBlur(0.6)))
     return rgba
 
 
-def bbox(img: Image.Image) -> tuple[int, int, int, int]:
+def frame(img: Image.Image) -> Image.Image:
     a = np.array(img.getchannel("A")) > 40
     ys, xs = np.where(a)
-    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
-
-
-def place(img: Image.Image, box, size, scale, top=None, bottom_flush=False) -> Image.Image:
-    """Recorta `box`, escala e posiciona centralizado num canvas transparente."""
-    W, H = size
-    piece = img.crop(box)
-    w, h = round(piece.width * scale), round(piece.height * scale)
-    piece = piece.resize((w, h), Image.LANCZOS)
-    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
-    x = (W - w) // 2
-    y = H - h if bottom_flush else (top if top is not None else (H - h) // 2)
-    canvas.alpha_composite(piece, (x, y))
+    piece = img.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    scale = min(W * 0.86 / piece.width, H * 0.86 / piece.height)
+    piece = piece.resize((round(piece.width * scale), round(piece.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    canvas.alpha_composite(piece, ((W - piece.width) // 2, (H - piece.height) // 2))
     return canvas
 
 
-def fade_top(img: Image.Image, px: int) -> Image.Image:
-    """Suaviza a borda de cima (corte reto na cintura do short)."""
-    a = np.array(img.getchannel("A")).astype(np.float32)
-    ys = np.where(a.max(axis=1) > 0)[0]
-    if len(ys):
-        y0 = ys[0]
-        ramp = np.clip((np.arange(a.shape[0]) - y0) / px, 0, 1)[:, None]
-        a *= ramp
-    img.putalpha(Image.fromarray(a.astype(np.uint8)))
-    return img
+def checker(size, s=14):
+    im = Image.new("RGB", size, "#e6e6e6")
+    d = ImageDraw.Draw(im)
+    for y in range(0, size[1], s):
+        for x in range(0, size[0], s):
+            if (x // s + y // s) % 2:
+                d.rectangle([x, y, x + s - 1, y + s - 1], fill="#b4b4b4")
+    return im
 
 
-def save(img: Image.Image, path: Path):
+def conferencia(outputs: dict, raws: dict, path: Path):
+    """Uma coluna por peça; linhas: foto bruta | xadrez | fundo claro | fundo
+    escuro | máscara (branco = mantido; manchas pretas dentro = recorte indevido)."""
+    tw, th = 320, 400
+    rows = ["bruta", "xadrez", "claro", "escuro", "mascara"]
+    sheet = Image.new("RGB", (110 + tw * len(outputs), 30 + th * len(rows)), "white")
+    d = ImageDraw.Draw(sheet)
+    for j, r in enumerate(rows):
+        d.text((8, 30 + j * th + th // 2), r, fill="black")
+    for i, (dest, img) in enumerate(outputs.items()):
+        x = 110 + i * tw
+        d.text((x + 6, 10), dest.replace("/laranja", "").replace("/preto", ""), fill="black")
+        small = img.copy()
+        small.thumbnail((tw, th))
+        raw = raws[dest].convert("RGB")
+        raw.thumbnail((tw, th))
+        tiles = [raw]
+        for bg in (None, "#f4f1ec", "#0d0d0d"):
+            base = checker(small.size) if bg is None else Image.new("RGB", small.size, bg)
+            base.paste(small, (0, 0), small)
+            tiles.append(base)
+        tiles.append(small.getchannel("A").convert("RGB"))
+        for j, t in enumerate(tiles):
+            sheet.paste(t, (x + (tw - t.width) // 2, 30 + j * th + (th - t.height) // 2))
     path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(path, optimize=True)
-    print("ok", path.relative_to(ROOT), img.size)
-
-
-def closeups(prefix: str, dest: str):
-    """Par frente/costas no mesmo enquadramento (as fotos têm resoluções diferentes,
-    então a escala é por foto); corte na base da foto fica rente à base."""
-    W, H = 1600, 2000
-    for side in ("frente", "costas"):
-        img = cutout(f"{prefix}-{side}")
-        b = bbox(img)
-        scale = min(W * 0.88 / (b[2] - b[0]), H * 0.94 / (b[3] - b[1]))
-        cut_bottom = b[3] >= img.height - 3
-        out = place(img, b, (W, H), scale, top=round(H * 0.04), bottom_flush=cut_bottom)
-        save(out, OUT / dest / f"{side}.png")
-
-
-def looks_and_short():
-    W, H = 1200, 1800
-    pairs = {
-        "masculino-regata-laranja-short-preto": "look-regata-short",
-        "masculino-manga-media-laranja-short-preto": "look-manga-media-short",
-    }
-    for look_id, prefix in pairs.items():
-        for side in ("frente", "costas"):
-            img = cutout(f"{prefix}-{side}")
-            b = bbox(img)
-            bw, bh = b[2] - b[0], b[3] - b[1]
-            scale = min(H * 0.93 / bh, W * 0.94 / bw)
-            save(place(img, b, (W, H), scale, top=round(H * 0.035)), OUT / "looks" / f"{look_id}-{side}.png")
-
-            if prefix == "look-regata-short":
-                # short: da cintura (logo abaixo da barra da regata) aos pés
-                y0 = b[1] + round(bh * SHORT_TOP[side])
-                # as mãos ficam ao lado do short: apaga o que estiver fora da
-                # largura do short (medida abaixo da ponta dos dedos)
-                a = np.array(img.getchannel("A"))
-                yr = b[1] + round(bh * 0.68)
-                xs = np.where(a[yr] > 40)[0]
-                pad = round(bw * 0.02)
-                x0, x1 = int(xs.min()) - pad, int(xs.max()) + pad
-                yh = b[1] + round(bh * 0.66)
-                a[:yh, :x0] = 0
-                a[:yh, x1:] = 0
-                img = img.copy()
-                img.putalpha(Image.fromarray(a))
-                low = (x0, y0, x1, b[3])
-                lw, lh = low[2] - low[0], low[3] - low[1]
-                SW, SH = 1600, 2000
-                s2 = min(SW * 0.86 / lw, SH * 0.92 / lh)
-                short = place(img, low, (SW, SH), s2, top=round(SH * 0.04))
-                save(fade_top(short, 24), OUT / "short-masculino" / "preto" / f"{side}.png")
-
-
-def drop_placeholder_sides():
-    """As cores com foto real só têm frente e costas: remove as laterais ilustrativas."""
-    for d in ("regata-masculina/laranja", "manga-media-masculina/laranja", "short-masculino/preto"):
-        for side in ("lado-dir", "lado-esq"):
-            p = OUT / d / f"{side}.png"
-            if p.exists():
-                p.unlink()
-                print("removido", p.relative_to(ROOT))
+    sheet.save(path)
+    print("conferência", path)
 
 
 if __name__ == "__main__":
-    closeups("regata-close", "regata-masculina/laranja")
-    closeups("manga-media-close", "manga-media-masculina/laranja")
-    looks_and_short()
-    drop_placeholder_sides()
+    outputs, raws = {}, {}
+    for dest, name in PIECES.items():
+        out = frame(cutout(name))
+        p = OUT / f"{dest}.png"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        out.save(p, optimize=True)
+        print("ok", p.relative_to(ROOT))
+        outputs[dest] = out
+        raws[dest] = ImageOps.exif_transpose(Image.open(source(name)))
+    conferencia(outputs, raws, Path(arg("--conferencia", str(OUT / "_conferencia-pecas.png"))))

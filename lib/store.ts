@@ -1,4 +1,4 @@
-import { looks, products, type Look, type Product } from "@/config/store";
+import { modelPhotos, products, type ModelPhoto, type Product } from "@/config/store";
 
 /**
  * Acesso ao catálogo da loja. Hoje lê `config/store.ts`; para migrar para o
@@ -8,7 +8,7 @@ export async function getStoreCatalog(): Promise<Product[]> {
   return products;
 }
 
-/** Fotos reais de corpo inteiro por combinação (provador). Mesmo caminho de migração. */
-export async function getStoreLooks(): Promise<Look[]> {
-  return looks;
+/** Fotos de modelos reais por combinação (provador). Mesmo caminho de migração. */
+export async function getStoreModels(): Promise<ModelPhoto[]> {
+  return modelPhotos;
 }

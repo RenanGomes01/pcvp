@@ -4,21 +4,14 @@
  *
  * Gera, para cada peça/cor do catálogo:
  *   public/uniformes/<peca>/<cor>/{frente,lado-dir,costas,lado-esq}.png  (800×1000)
- *   public/uniformes/recortes/<peca>-<cor>.png              (1200×1800 = canvas 600×900 em 2x)
- * e também os modelos ilustrados do provador e os guias de encaixe:
- *   public/uniformes/modelo/{masculino,feminino}.svg   (scripts/uniformes-modelo.mjs)
- *   public/uniformes/recortes/_guia-{masculino,feminino}.png
  *
- * Os recortes usam EXATAMENTE o sistema de coordenadas do modelo (600×900),
- * por isso encaixam sem ajuste. As fotos reais devem seguir o mesmo enquadre
- * (ver public/uniformes/README.md). ⚠️ Rodar de novo SOBRESCREVE os PNGs:
- * só use enquanto as fotos reais não tiverem sido colocadas.
+ * Cores com foto real (lista REAL) são puladas: rodar de novo não as
+ * sobrescreve. O provador não usa mais boneco desenhado (ver README).
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { modelSvg } from "./uniformes-modelo.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public/uniformes");
@@ -196,42 +189,12 @@ function photoSvg(piece, category, gender, colorId, angle) {
 </svg>`;
 }
 
-function cutoutSvg(category, gender, colorId) {
-  // 2x: o provador amplia até ~2x nos modos "Só Camisa" / "Só Short"
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="1200" height="1800"><defs>${SHADE}</defs>${garment(BODY[gender], category, colorId, false)}</svg>`;
-}
-
-function guideSvg(gender) {
-  const b = BODY[gender];
-  const m = `<g opacity=".45">${modelSvg(gender, b, arm).replace(/<svg[^>]*>|<\/svg>/g, "")}</g>`;
-  const { t } = shortsPath(b);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
-  <rect width="600" height="900" fill="#fff"/>${m}
-  <g fill="none" stroke-width="2" stroke-dasharray="8 6">
-    <rect x="${CX - b.S - 60}" y="${b.sy - 20}" width="${(b.S + 60) * 2}" height="${b.hy - b.sy + 40}" stroke="#ff6600"/>
-    <rect x="${CX - b.H - 24}" y="${t - 8}" width="${(b.H + 24) * 2}" height="${b.hy + b.legLen - t + 20}" stroke="#1d4ed8"/>
-  </g>
-  ${text(300, 30, 16, "#ff6600", "CAMISA: OMBROS NA LINHA Y=" + b.sy, 1)}
-  ${text(300, 52, 16, "#1d4ed8", "SHORT: CÓS NA LINHA Y=" + t, 1)}
-  <line x1="0" x2="600" y1="${b.sy}" y2="${b.sy}" stroke="#ff6600" stroke-width="1"/>
-  <line x1="0" x2="600" y1="${t}" y2="${t}" stroke="#1d4ed8" stroke-width="1"/>
-  <line x1="300" x2="300" y1="0" y2="900" stroke="#999" stroke-width="1" stroke-dasharray="4 4"/>
-  ${text(300, 890, 14, "#666", `GUIA ${gender.toUpperCase()} · 600×900 · PNG TRANSPARENTE`, 1)}
-</svg>`;
-}
-
 const png = (svg, file) =>
   sharp(Buffer.from(svg))
     .png({ compressionLevel: 9, palette: true, quality: 92 })
     .toFile(file);
 
-mkdirSync(join(out, "modelo"), { recursive: true });
-mkdirSync(join(out, "recortes"), { recursive: true });
 const jobs = [];
-for (const g of Object.keys(BODY)) {
-  writeFileSync(join(out, "modelo", `${g}.svg`), modelSvg(g, BODY[g], arm) + "\n");
-  jobs.push(png(guideSvg(g), join(out, "recortes", `_guia-${g}.png`)));
-}
 for (const [piece, category, gender, colors] of PIECES) {
   for (const colorId of colors) {
     const dir = join(out, piece, colorId);
@@ -239,7 +202,6 @@ for (const [piece, category, gender, colors] of PIECES) {
     // cores com foto real (processadas por scripts/uniformes-fotos.py) não são tocadas
     if (REAL.has(`${piece}/${colorId}`)) continue;
     for (const angle of ANGLES) jobs.push(png(photoSvg(piece, category, gender, colorId, angle), join(dir, `${angle}.png`)));
-    jobs.push(png(cutoutSvg(category, gender, colorId), join(out, "recortes", `${piece}-${colorId}.png`)));
   }
 }
 await Promise.all(jobs);

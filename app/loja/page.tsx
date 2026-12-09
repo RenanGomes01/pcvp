@@ -2,7 +2,7 @@ import Navbar, { ScreenFrame } from "@/components/site/navbar";
 import { Footer } from "@/components/site/sections";
 import { StoreCatalog, StoreHero, StoreLookBuilder } from "@/components/store/store-sections";
 import { storeConfig } from "@/config/store";
-import { getStoreCatalog, getStoreLooks } from "@/lib/store";
+import { getStoreCatalog, getStoreModels } from "@/lib/store";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function StorePage() {
-  const [products, looks] = await Promise.all([getStoreCatalog(), getStoreLooks()]);
+  const [products, models] = await Promise.all([getStoreCatalog(), getStoreModels()]);
   return (
     <>
       <a
@@ -27,7 +27,7 @@ export default async function StorePage() {
       <main className="flex-1" id="conteudo">
         <StoreHero />
         <StoreCatalog products={products} />
-        <StoreLookBuilder looks={looks} products={products} />
+        <StoreLookBuilder models={models} products={products} />
       </main>
       <Footer />
     </>

@@ -3,7 +3,7 @@
 import PcvpRabbit from "@/components/site/pcvp-rabbit";
 import Catalog from "@/components/store/catalog";
 import LookBuilder from "@/components/store/look-builder";
-import { storeConfig, type Look, type Product } from "@/config/store";
+import { storeConfig, type ModelPhoto, type Product } from "@/config/store";
 import { ArrowDownRight, Rotate3d, Shirt, ShoppingBag } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
@@ -103,11 +103,11 @@ export function StoreCatalog({ products }: { products: Product[] }) {
   );
 }
 
-export function StoreLookBuilder({ products, looks }: { products: Product[]; looks: Look[] }) {
+export function StoreLookBuilder({ products, models }: { products: Product[]; models: ModelPhoto[] }) {
   return (
     <section className={`${wrap} scroll-mt-24 py-16 sm:py-24`} id="provador">
       <SectionTitle
-        description="Escolha o modelo, a camisa e o short: o modelo veste cada peça na hora. Use Conjunto, Só Camisa ou Só Short para aproximar e garanta o que quiser."
+        description="Escolha a linha, a camisa e o short e veja o look montado na hora, de frente e de costas. Use Conjunto, Só Camisa ou Só Short para aproximar e garanta o que quiser."
         eyebrow="Provador virtual"
         title={
           <>
@@ -116,7 +116,7 @@ export function StoreLookBuilder({ products, looks }: { products: Product[]; loo
         }
       />
       <Reveal>
-        <LookBuilder looks={looks} products={products} />
+        <LookBuilder models={models} products={products} />
       </Reveal>
       <p className="mt-10 text-center text-xs text-neutral-500">{storeConfig.note}</p>
     </section>
