@@ -30,6 +30,8 @@ const localIPv4s = Object.values(networkInterfaces())
 const nextConfig: NextConfig = {
   allowedDevOrigins: [...new Set(["127.0.0.1", ...privateRanges, ...localIPv4s])],
   cacheComponents: true,
+  // 75 = padrão; 90 = recortes dos atletas no banner da loja (rosto e estampa nítidos)
+  images: { qualities: [75, 90] },
   partialPrefetching: true,
   turbopack: {
     rules: {

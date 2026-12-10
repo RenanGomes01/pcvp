@@ -310,11 +310,18 @@ export type PieceRef = [product: string, color: ColorId, angle?: AngleKey];
  * Recorte de atleta. `height`: altura relativa no palco (1 = palco inteiro),
  * para igualar o tamanho das cabeças entre fotos com enquadramentos diferentes.
  */
-export type Cutout = { src: string; alt: string; label: string; height: number };
+export type Cutout = {
+  src: string;
+  alt: string;
+  label: string;
+  height: number;
+  /** Largura ÷ altura do PNG (lido no build por `lib/store.ts`), para pedir a resolução certa. */
+  ratio?: number;
+};
 export type CampaignConfig = Omit<Campaign, "image" | "fallback" | "cutouts"> & {
   fallback: PieceRef[];
   /** PNGs transparentes em `public/uniformes/campanhas/` (o primeiro fica à frente, à esquerda). */
-  cutouts?: (Omit<Cutout, "src"> & { file: string })[];
+  cutouts?: (Omit<Cutout, "src" | "ratio"> & { file: string })[];
 };
 const camisa = (slug: string, cor: ColorId, angulo?: AngleKey): PieceRef => [slug, cor, angulo];
 

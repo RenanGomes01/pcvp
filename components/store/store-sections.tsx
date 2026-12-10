@@ -329,6 +329,23 @@ function CampaignBanner({ campaign: c, size, tone = "texture", onShop }: { campa
  * cabem lado a lado, sem rolagem lateral. Entrada escalonada, parallax contido
  * e zoom leve no hover, tudo desligado com movimento reduzido.
  */
+/** Proporção do quadro de cada atleta (largura ÷ altura). */
+const FRAME = 29 / 50;
+
+/**
+ * `sizes` do recorte. Com `object-cover`, uma foto mais larga que o quadro é
+ * ampliada até cobrir a altura: a foto renderizada fica `ratio / FRAME` vezes
+ * mais larga que o quadro. Sem essa conta o navegador baixaria uma versão do
+ * tamanho do quadro e a ampliaria (ex.: Felippe, 2400×1792 com o atleta no
+ * meio, saía 4× ampliado no desktop e 6,7× no iPhone).
+ * Quadro ≈ 23vw no desktop (pedimos 26vw, com folga) e 48vw no celular para o atleta de altura 1.
+ */
+function cutoutSizes(c: Cutout) {
+  const cover = Math.max(1, (c.ratio ?? FRAME) / FRAME);
+  const vw = (base: number) => `${Math.ceil(base * c.height * cover)}vw`;
+  return `(min-width: 1024px) ${vw(26)}, ${vw(48)}`;
+}
+
 function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; className?: string; priority?: boolean }) {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -350,7 +367,7 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
       <div className="@container absolute inset-x-0 top-[3%] bottom-12 flex items-end justify-center sm:bottom-14">
         {cutouts.map((c, i) => (
           <motion.div
-            className={cn("relative aspect-[29/50] shrink-0", i > 0 && "-ml-[3%]")}
+            className={cn("relative aspect-[29/50] shrink-0", i > 0 && "-ml-[3%]")} // = FRAME
             key={c.src}
             style={{ height: `min(${c.height * 100}%, ${(c.height * fit).toFixed(1)}cqw)`, y: i === 0 ? yFront : yBack, zIndex: cutouts.length - i }}
           >
@@ -369,7 +386,8 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
                   className="[mask-image:linear-gradient(to_bottom,#000_74%,transparent_99%)] object-cover object-top"
                   fill
                   priority={priority}
-                  sizes="(min-width: 1024px) 26vw, 50vw"
+                  quality={90}
+                  sizes={cutoutSizes(c)}
                   src={c.src}
                 />
               </div>

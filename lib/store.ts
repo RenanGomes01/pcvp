@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { closeSync, existsSync, openSync, readSync } from "node:fs";
 import { join } from "node:path";
 import { campaigns, products, type Campaign, type Product } from "@/config/store";
 
@@ -8,6 +8,19 @@ import { campaigns, products, type Campaign, type Product } from "@/config/store
  */
 export async function getStoreCatalog(): Promise<Product[]> {
   return products;
+}
+
+/** Largura ÷ altura de um PNG, lida do cabeçalho (IHDR) sem carregar a imagem. */
+function pngRatio(path: string): number | undefined {
+  const head = Buffer.alloc(24);
+  const fd = openSync(path, "r");
+  try {
+    readSync(fd, head, 0, 24, 0);
+  } finally {
+    closeSync(fd);
+  }
+  if (head.toString("ascii", 12, 16) !== "IHDR") return undefined;
+  return head.readUInt32BE(16) / head.readUInt32BE(20);
 }
 
 const CAMPAIGN_EXTS = ["jpg", "jpeg", "png", "webp"];
@@ -26,7 +39,10 @@ export async function getStoreCampaigns(): Promise<Campaign[]> {
       ...c,
       image: ext ? `/uniformes/campanhas/${c.id}.${ext}` : null,
       // recortes transparentes dos atletas: só entram os arquivos que existem
-      cutouts: cutouts.flatMap(({ file, ...a }) => (existsSync(join(dir, file)) ? [{ ...a, src: `/uniformes/campanhas/${file}` }] : [])),
+      cutouts: cutouts.flatMap(({ file, ...a }) => {
+        const path = join(dir, file);
+        return existsSync(path) ? [{ ...a, src: `/uniformes/campanhas/${file}`, ratio: pngRatio(path) }] : [];
+      }),
       fallback: fallback.flatMap(([slug, color, angle = "frente"]) => {
         const v = products.find((p) => p.slug === slug)?.variants.find((x) => x.id === color);
         const a = v?.angles.find((x) => x.key === angle) ?? v?.angles[0];
