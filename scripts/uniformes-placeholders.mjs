@@ -5,8 +5,8 @@
  * Gera, para cada peça/cor do catálogo:
  *   public/uniformes/<peca>/<cor>/{frente,lado-dir,costas,lado-esq}.png  (800×1000)
  *
- * Cores com foto real (lista REAL) são puladas: rodar de novo não as
- * sobrescreve. O provador não usa mais boneco desenhado (ver README).
+ * Cores com foto real (listadas em config/uniformes-fotos.json) são puladas:
+ * rodar de novo não as sobrescreve.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -28,23 +28,21 @@ const BODY = {
 const COLORS = {
   laranja: { body: "#ff6600", trim: "#141414", print: "#141414", logo: "#ffffff" },
   preto: { body: "#161616", trim: "#ff6600", print: "#ff6600", logo: "#ffffff" },
+  branco: { body: "#f1f1ee", trim: "#ff6600", print: "#141414", logo: "#141414" },
 };
 
 /** Catálogo de placeholders: peça → cores (deve bater com config/store.ts). */
 const PIECES = [
-  ["regata-masculina", "regata", "masculino", ["laranja", "preto"]],
-  ["regata-feminina", "regata", "feminino", ["laranja", "preto"]],
-  ["manga-media-masculina", "manga-media", "masculino", ["laranja", "preto"]],
-  ["manga-media-feminina", "manga-media", "feminino", ["laranja", "preto"]],
-  ["manga-longa-masculina", "manga-longa", "masculino", ["laranja", "preto"]],
-  ["manga-longa-feminina", "manga-longa", "feminino", ["laranja", "preto"]],
-  ["short-masculino", "short", "masculino", ["preto", "laranja"]],
-  ["short-feminino", "short", "feminino", ["preto", "laranja"]],
+  ["manga-media-oficial", "manga-media", "masculino", ["branco", "preto", "laranja"]],
+  ["manga-media-masculina", "manga-media", "masculino", ["laranja"]],
+  ["regata-masculina", "regata", "masculino", ["laranja"]],
+  ["short-masculino", "short", "masculino", ["preto"]],
+  ["short-feminino", "short", "feminino", ["laranja", "preto"]],
 ];
 
 const ANGLES = ["frente", "lado-dir", "costas", "lado-esq"];
-/** Peça/cor que já têm fotos reais: o gerador pula para não sobrescrever. */
-const REAL = new Set(["regata-masculina/laranja", "manga-media-masculina/laranja", "short-masculino/preto"]);
+/** Peça/cor que já têm fotos reais (config/uniformes-fotos.json): o gerador pula para não sobrescrever. */
+const REAL = new Set(Object.keys(JSON.parse(readFileSync(join(root, "config/uniformes-fotos.json"), "utf8"))));
 const ANGLE_LABEL = { frente: "FRENTE", "lado-dir": "LADO DIREITO", costas: "COSTAS", "lado-esq": "LADO ESQUERDO" };
 
 /* ------------------------------ geometria ------------------------------ */
@@ -79,21 +77,12 @@ function topBody(b, type, back) {
 
 function sleeve(b, type, side, c) {
   if (type === "regata") return "";
-  const { A, E, Wr } = arm(b, side);
+  const { A, E } = arm(b, side);
   const start = lerp(A, E, -0.05);
-  let line, end, prev;
-  if (type === "manga-media") {
-    end = lerp(A, E, 0.62);
-    line = [start, end];
-    prev = start;
-  } else {
-    end = lerp(E, Wr, 0.94);
-    line = [start, E, end];
-    prev = E;
-  }
-  const cuffStart = lerp(end, prev, 18 / Math.hypot(end[0] - prev[0], end[1] - prev[1]));
-  return `<polyline points="${pts(...line)}" fill="none" stroke="${c.body}" stroke-width="${type === "manga-media" ? 58 : 52}" stroke-linejoin="round"/>
-    <polyline points="${pts(cuffStart, end)}" fill="none" stroke="${c.trim}" stroke-width="${type === "manga-media" ? 58 : 52}"/>`;
+  const end = lerp(A, E, 0.62);
+  const cuffStart = lerp(end, start, 18 / Math.hypot(end[0] - start[0], end[1] - start[1]));
+  return `<polyline points="${pts(start, end)}" fill="none" stroke="${c.body}" stroke-width="58" stroke-linejoin="round"/>
+    <polyline points="${pts(cuffStart, end)}" fill="none" stroke="${c.trim}" stroke-width="58"/>`;
 }
 
 function shortsPath(b) {
@@ -156,7 +145,7 @@ function garmentSide(b, category, colorId, mirror) {
       <line x1="${CX + 4}" y1="${t + 24}" x2="${CX + 8}" y2="${b.hy + b.legLen - 4}" stroke="${c.trim}" stroke-width="10" stroke-linecap="round"/>`;
   } else {
     const d = topBody(b, category, false);
-    const end = category === "manga-media" ? [CX + 14, b.sy + 140] : [CX + 20, b.sy + 372];
+    const end = [CX + 14, b.sy + 140];
     const cuff = lerp(end, [CX + 6, b.sy + 30], 18 / Math.hypot(end[0] - CX - 6, end[1] - b.sy - 30));
     const sl =
       category === "regata"
@@ -175,8 +164,8 @@ function garmentSide(b, category, colorId, mirror) {
 function photoSvg(piece, category, gender, colorId, angle) {
   const b = BODY[gender];
   const isShort = category === "short";
-  const cy = isShort ? b.hy + 40 : category === "manga-longa" ? b.sy + 196 : b.sy + 170;
-  const k = isShort ? 2.3 : category === "manga-longa" ? 1.5 : 1.62;
+  const cy = isShort ? b.hy + 40 : b.sy + 170;
+  const k = isShort ? 2.3 : 1.62;
   const body =
     angle === "frente" || angle === "costas"
       ? garment(b, category, colorId, angle === "costas")

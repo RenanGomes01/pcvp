@@ -17,7 +17,7 @@ import { useState } from "react";
  * A escolha (cor + tamanho) já forma um `OrderLine`; hoje o botão abre o link
  * externo, no futuro pode adicionar ao carrinho nativo.
  */
-export default function ProductSheet({ product, onClose }: { product: Product | null; onClose: () => void }) {
+export default function ProductSheet({ product, color, onClose }: { product: Product | null; color?: string; onClose: () => void }) {
   const open = product !== null;
   const sheetProps = useSheetScrollLock(open);
   // mantém o conteúdo durante a animação de saída
@@ -49,7 +49,7 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
             <span aria-hidden className="border-beam-ring absolute inset-0 z-10" />
             <span aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 touch-none rounded-full bg-white/15 sm:hidden" />
             {/* key: cada produto começa com a própria seleção */}
-            <ProductBody key={p.id} product={p} />
+            <ProductBody initialColor={color} key={`${p.id}-${color ?? ""}`} product={p} />
           </>
         )}
       </SheetContent>
@@ -57,8 +57,8 @@ export default function ProductSheet({ product, onClose }: { product: Product | 
   );
 }
 
-function ProductBody({ product }: { product: Product }) {
-  const [variantId, setVariantId] = useState(product.variants[0].id);
+function ProductBody({ product, initialColor }: { product: Product; initialColor?: string }) {
+  const [variantId, setVariantId] = useState(product.variants.find((v) => v.id === initialColor)?.id ?? product.variants[0].id);
   const [size, setSize] = useState<Size | null>(null);
   const [nudge, setNudge] = useState(0);
   const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];

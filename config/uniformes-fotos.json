@@ -1,0 +1,5 @@
+{
+  "manga-media-masculina/laranja": { "angles": ["frente", "diagonal", "lateral", "costas", "diagonal-2"], "detail": true },
+  "regata-masculina/laranja": { "angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true },
+  "short-masculino/preto": { "angles": ["frente", "diagonal", "costas"] }
+}

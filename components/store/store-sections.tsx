@@ -1,21 +1,24 @@
 "use client";
 
-import PcvpRabbit from "@/components/site/pcvp-rabbit";
-import Catalog from "@/components/store/catalog";
-import LookBuilder from "@/components/store/look-builder";
-import { storeConfig, type ModelPhoto, type Product } from "@/config/store";
-import { ArrowDownRight, Rotate3d, Shirt, ShoppingBag } from "lucide-react";
-import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import Catalog, { matches } from "@/components/store/catalog";
+import ProductSheet from "@/components/store/product-sheet";
+import { collections, contactUrl, DEFAULT_FILTER, storeConfig, type Campaign, type Collection, type Product, type StoreFilter } from "@/config/store";
+import { cn } from "@/lib/utils";
+import { ArrowDownRight, ArrowUpRight, MessageCircle, Rotate3d, ShoppingBag, Sparkles } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import Image from "next/image";
+import { useState, type ReactNode } from "react";
 
 const ease = [0.22, 1, 0.36, 1] as const;
+const wrap = "mx-auto w-full max-w-[1680px] px-5 sm:px-8 lg:px-12 xl:px-16";
 
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 24 }}
-      transition={{ duration: 0.7, delay, ease }}
+      initial={{ opacity: 0, y: reduced ? 0 : 24 }}
+      transition={{ duration: reduced ? 0.2 : 0.7, delay: reduced ? 0 : delay, ease }}
       viewport={{ once: true, margin: "-60px" }}
       whileInView={{ opacity: 1, y: 0 }}
     >
@@ -24,101 +27,378 @@ function Reveal({ children, className, delay = 0 }: { children: ReactNode; class
   );
 }
 
-const wrap = "mx-auto w-full max-w-[1680px] px-5 sm:px-8 lg:px-12 xl:px-16";
-
-/** Abertura da loja. */
-export function StoreHero() {
-  const { eyebrow, title, accent, description } = storeConfig;
+function SectionTitle({ eyebrow, title, description, action }: { eyebrow: string; title: ReactNode; description?: string; action?: ReactNode }) {
   return (
-    <section className={`${wrap} relative pt-32 pb-12 sm:pt-40 sm:pb-16`} id="inicio">
-      <span aria-hidden className="pointer-events-none absolute top-24 right-[8%] size-72 rounded-full bg-brand/15 blur-3xl" />
-      <motion.div animate={{ opacity: 1, y: 0 }} className="relative max-w-3xl" initial={{ opacity: 0, y: 24 }} transition={{ duration: 0.8, ease }}>
-        <p className="mb-4 inline-flex items-center gap-2 text-xs font-medium tracking-[0.3em] text-brand uppercase">
-          <ShoppingBag aria-hidden className="size-3.5" /> {eyebrow}
-        </p>
-        <h1 className="text-5xl font-semibold tracking-tight text-white sm:text-7xl">
-          {title} <span className="font-serif font-normal text-brand italic">{accent}</span>
-        </h1>
-        <p className="mt-5 max-w-xl text-base text-neutral-400 sm:text-lg">{description}</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <HeroLink href="#uniformes" icon={<Rotate3d className="size-4" />} label="Ver uniformes" primary />
-          <HeroLink href="#provador" icon={<Shirt className="size-4" />} label="Monte seu look" />
-        </div>
-      </motion.div>
-      <motion.span
-        animate={{ opacity: 1, rotate: -8, y: 0 }}
-        aria-hidden
-        className="pointer-events-none absolute right-[6%] bottom-4 hidden text-white/[0.06] lg:block"
-        initial={{ opacity: 0, rotate: 0, y: 20 }}
-        transition={{ duration: 1, delay: 0.2, ease }}
-      >
-        <PcvpRabbit className="w-72" />
-      </motion.span>
-    </section>
-  );
-}
-
-function HeroLink({ href, label, icon, primary }: { href: string; label: string; icon: ReactNode; primary?: boolean }) {
-  return (
-    <a
-      className={
-        primary
-          ? "theme-fixed group inline-flex h-12 items-center gap-2 rounded-xl bg-brand pr-3 pl-5 text-sm font-semibold text-on-brand shadow-lg shadow-brand/25 transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
-          : "group inline-flex h-12 items-center gap-2 rounded-xl bg-white/[0.05] pr-3 pl-5 text-sm font-semibold text-white ring-1 ring-white/15 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
-      }
-      href={href}
-    >
-      {icon} {label}
-      <ArrowDownRight aria-hidden className="size-4 transition-transform duration-300 group-hover:-rotate-45" />
-    </a>
-  );
-}
-
-function SectionTitle({ eyebrow, title, description }: { eyebrow: string; title: ReactNode; description: string }) {
-  return (
-    <Reveal className="mb-10 max-w-2xl">
-      <p className="mb-3 text-xs font-medium tracking-[0.3em] text-brand uppercase">{eyebrow}</p>
-      <h2 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl">{title}</h2>
-      <p className="mt-4 text-neutral-400">{description}</p>
+    <Reveal className="mb-8 flex flex-col gap-4 sm:mb-10 lg:flex-row lg:items-end lg:justify-between">
+      <div className="max-w-2xl">
+        <p className="mb-3 text-xs font-medium tracking-[0.3em] text-brand uppercase">{eyebrow}</p>
+        <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">{title}</h2>
+        {description && <p className="mt-4 text-neutral-400">{description}</p>}
+      </div>
+      {action}
     </Reveal>
   );
 }
 
-export function StoreCatalog({ products }: { products: Product[] }) {
+/**
+ * Loja em formato de vitrine editorial: banner da coleção, faixa de
+ * vantagens, coleções, grade com filtros, banners de campanha (fotos de
+ * atletas) e chamada final. Tudo compartilha o mesmo filtro e a mesma ficha
+ * de produto (Visão 3D + compra pelo link externo).
+ */
+export default function StoreFront({ products, campaigns }: { products: Product[]; campaigns: Campaign[] }) {
+  const reduced = useReducedMotion();
+  const [filter, setFilter] = useState<StoreFilter>(DEFAULT_FILTER);
+  const [open, setOpen] = useState<Product | null>(null);
+  const [openColor, setOpenColor] = useState<string | undefined>();
+  const bySlug = (slug: string) => products.find((p) => p.slug === slug) ?? null;
+  const shop = (slug: string) => {
+    setOpenColor(undefined);
+    setOpen(bySlug(slug));
+  };
+  const browse = (f: Partial<StoreFilter>) => {
+    setFilter({ ...DEFAULT_FILTER, ...f });
+    document.getElementById("uniformes")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  };
+  const [hero, ...rest] = campaigns;
+  const halves = rest.filter((c) => c.id === "masculino" || c.id === "feminino");
+  const launch = rest.find((c) => c.id === "manga-media");
+
   return (
-    <section className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="uniformes">
-      <SectionTitle
-        description="Toque em uma peça para girar em 360°, escolher a cor e o tamanho."
-        eyebrow="Uniformes oficiais"
-        title={
-          <>
-            Feitos para a <span className="font-serif font-normal italic">areia</span>
-          </>
-        }
-      />
-      <Reveal>
-        <Catalog products={products} />
-      </Reveal>
-    </section>
+    <>
+      {hero && (
+        <section className={`${wrap} pt-24 sm:pt-28`} id="inicio">
+          <CampaignBanner campaign={hero} onShop={shop} size="hero" />
+        </section>
+      )}
+
+      <Perks />
+
+      <section aria-labelledby="colecoes-titulo" className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="colecoes">
+        <SectionTitle
+          eyebrow="Coleções"
+          title={
+            <span id="colecoes-titulo">
+              Escolha a sua <span className="font-serif font-normal text-brand italic">linha</span>
+            </span>
+          }
+        />
+        <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          {collections.map((c, i) => (
+            <li key={c.id}>
+              <Reveal delay={i * 0.06}>
+                <CollectionCard collection={c} count={products.filter((p) => matches(p, { ...DEFAULT_FILTER, ...c.filter })).length} onBrowse={browse} product={bySlug(c.product)} />
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="uniformes">
+        <SectionTitle
+          description="Toque em uma peça para girar em 3D, ver os detalhes, escolher a cor e o tamanho."
+          eyebrow="Uniformes oficiais"
+          title={
+            <>
+              Feitos para a <span className="font-serif font-normal italic">areia</span>
+            </>
+          }
+        />
+        <Catalog
+          filter={filter}
+          onFilter={setFilter}
+          onOpen={(p, color) => {
+            setOpenColor(color);
+            setOpen(p);
+          }}
+          products={products}
+          promo={{
+            title: "Uniforme para o seu time",
+            description: "Encomendas em quantidade para times, turmas e eventos.",
+            cta: "Falar com a loja",
+            href: contactUrl(),
+          }}
+        />
+      </section>
+
+      {halves.length > 0 && (
+        <section aria-label="Campanhas" className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="campanhas">
+          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+            {halves.map((c, i) => (
+              <Reveal className="h-full" delay={i * 0.08} key={c.id}>
+                <CampaignBanner campaign={c} onShop={shop} size="half" tone={i % 2 ? "brand" : "dark"} />
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {launch && (
+        <section aria-label="Lançamento" className={`${wrap} py-12 sm:py-16`}>
+          <Reveal>
+            <CampaignBanner campaign={launch} onShop={shop} size="wide" />
+          </Reveal>
+        </section>
+      )}
+
+      <section className={`${wrap} pt-8 pb-20 sm:pb-28`}>
+        <Reveal className="flex flex-col items-start gap-6 rounded-[2rem] bg-white/[0.03] p-7 ring-1 ring-white/10 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="mb-3 inline-flex items-center gap-2 text-xs font-medium tracking-[0.3em] text-brand uppercase">
+              <Sparkles aria-hidden className="size-3.5" /> Como comprar
+            </p>
+            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-4xl">Escolha, gire, peça.</h2>
+            <p className="mt-3 text-sm text-neutral-400 sm:text-base">{storeConfig.note}</p>
+          </div>
+          <a
+            className="theme-fixed group inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand pr-4 pl-5 text-sm font-semibold text-on-brand shadow-lg shadow-brand/25 transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            href={contactUrl("Olá! Vim pela loja do site do PCVP e tenho uma dúvida sobre os uniformes.")}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <MessageCircle aria-hidden className="size-4" /> Tirar dúvidas no WhatsApp
+            <ArrowUpRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </a>
+        </Reveal>
+      </section>
+
+      <ProductSheet color={openColor} onClose={() => setOpen(null)} product={open} />
+    </>
   );
 }
 
-export function StoreLookBuilder({ products, models }: { products: Product[]; models: ModelPhoto[] }) {
+/* -------------------------------------------------------------------------- */
+/*                                  banners                                   */
+/* -------------------------------------------------------------------------- */
+
+type Tone = "texture" | "dark" | "brand";
+
+/**
+ * Banner de campanha. Com foto de atleta (`campaign.image`): a foto cobre o
+ * banner e o texto fica sobre um degradê escuro. Sem foto: fundo da marca com
+ * as fotos das peças flutuando (`campaign.fallback`).
+ */
+function CampaignBanner({ campaign: c, size, tone = "texture", onShop }: { campaign: Campaign; size: "hero" | "half" | "wide"; tone?: Tone; onShop: (slug: string) => void }) {
+  const photo = c.image !== null;
+  const brand = !photo && tone === "brand";
+  const Heading = size === "hero" ? "h1" : "h2";
+  const reduced = useReducedMotion();
+
+  const text = (
+    <div className={cn("relative z-10 flex flex-col", size === "half" ? "mt-auto p-6 sm:p-9" : "justify-center p-7 sm:p-12 lg:p-16")}>
+      <p className={cn("mb-4 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.3em] uppercase", brand ? "text-on-brand" : "text-brand")}>
+        {size === "hero" && <ShoppingBag aria-hidden className="size-3.5" />}
+        {c.eyebrow}
+      </p>
+      <Heading
+        className={cn(
+          "font-semibold tracking-tight",
+          size === "hero" ? "text-5xl sm:text-7xl xl:text-8xl" : "text-3xl sm:text-5xl",
+          brand ? "text-on-brand" : "text-white",
+        )}
+      >
+        {c.title} <span className={cn("font-serif font-normal italic", brand ? "text-white" : "text-brand")}>{c.accent}</span>
+      </Heading>
+      <p className={cn("mt-4 max-w-md text-sm sm:text-lg", brand ? "text-on-brand/80" : photo ? "text-neutral-200" : "text-neutral-400")}>{c.description}</p>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <button
+          className={cn(
+            "group inline-flex h-12 items-center gap-2 rounded-xl pr-3 pl-5 text-sm font-semibold transition-[filter,transform] hover:brightness-110 focus-visible:ring-2 focus-visible:outline-none",
+            brand ? "bg-neutral-950 text-white focus-visible:ring-white" : "theme-fixed bg-brand text-on-brand shadow-lg shadow-brand/25 focus-visible:ring-white",
+          )}
+          onClick={() => onShop(c.product)}
+          type="button"
+        >
+          <Rotate3d aria-hidden className="size-4" /> {c.cta}
+          <ArrowUpRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </button>
+        {size === "hero" && (
+          <a
+            className="group inline-flex h-12 items-center gap-2 rounded-xl bg-white/[0.06] pr-3 pl-5 text-sm font-semibold text-white ring-1 ring-white/15 backdrop-blur transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            href="#uniformes"
+          >
+            Ver todos os uniformes
+            <ArrowDownRight aria-hidden className="size-4 transition-transform duration-300 group-hover:-rotate-45" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+
+  const shell = cn(
+    "relative isolate overflow-hidden rounded-[2rem] ring-1",
+    size === "hero" && "min-h-[36rem] lg:grid lg:min-h-[40rem] lg:grid-cols-[1.05fr_1fr]",
+    size === "half" && "flex h-full min-h-[34rem] flex-col sm:min-h-[38rem]",
+    size === "wide" && "lg:grid lg:min-h-[32rem] lg:grid-cols-[1fr_1.15fr]",
+    photo
+      ? "theme-fixed bg-neutral-950 ring-white/10"
+      : tone === "brand"
+        ? "theme-fixed bg-brand ring-brand"
+        : tone === "dark"
+          ? "bg-neutral-900 ring-white/10"
+          : "ring-white/10",
+  );
+
+  if (photo) {
+    return (
+      <article className={shell}>
+        <motion.div
+          className="absolute inset-0 -z-10"
+          initial={{ scale: reduced ? 1 : 1.06 }}
+          transition={{ duration: 1.4, ease }}
+          viewport={{ once: true }}
+          whileInView={{ scale: 1 }}
+        >
+          <Image
+            alt={c.imageAlt}
+            className="object-cover"
+            fill
+            priority={size === "hero"}
+            sizes={size === "half" ? "(min-width: 1024px) 50vw, 100vw" : "100vw"}
+            src={c.image!}
+            style={{ objectPosition: c.focus }}
+          />
+        </motion.div>
+        <span
+          aria-hidden
+          className={cn(
+            "absolute inset-0 -z-10",
+            size === "half" ? "bg-gradient-to-t from-black/85 via-black/35 to-transparent" : "bg-gradient-to-t from-black/85 via-black/40 to-black/10 lg:bg-gradient-to-r lg:from-black/85 lg:via-black/45 lg:to-transparent",
+          )}
+        />
+        {text}
+        {size !== "half" && <div aria-hidden className="hidden lg:block" />}
+      </article>
+    );
+  }
+
   return (
-    <section className={`${wrap} scroll-mt-24 py-16 sm:py-24`} id="provador">
-      <SectionTitle
-        description="Escolha a linha, a camisa e o short e veja o look montado na hora, de frente e de costas. Use Conjunto, Só Camisa ou Só Short para aproximar e garanta o que quiser."
-        eyebrow="Provador virtual"
-        title={
-          <>
-            Monte seu look <span className="font-serif font-normal text-brand italic">PCVP</span>
-          </>
-        }
-      />
-      <Reveal>
-        <LookBuilder models={models} products={products} />
-      </Reveal>
-      <p className="mt-10 text-center text-xs text-neutral-500">{storeConfig.note}</p>
-    </section>
+    <article className={shell}>
+      {tone === "texture" && (
+        <>
+          <span aria-hidden className="hero-texture absolute inset-0 -z-10" />
+          <span aria-hidden className="hero-dither absolute inset-0 -z-10" />
+        </>
+      )}
+      {tone === "dark" && <span aria-hidden className="absolute -top-24 -right-24 -z-10 size-96 rounded-full bg-brand/20 blur-3xl" />}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute -z-10 font-serif leading-none italic select-none",
+          size === "half" ? "top-4 -right-6 text-[9rem] sm:text-[12rem]" : "right-[-2%] bottom-[-6%] text-[11rem] sm:text-[18rem] lg:text-[22rem]",
+          brand ? "text-on-brand/10" : "text-white/[0.06]",
+        )}
+      >
+        PCVP
+      </span>
+      {size === "half" ? (
+        <>
+          <PieceStage className="h-72 sm:h-80" images={c.fallback} name={c.imageAlt} />
+          {text}
+        </>
+      ) : (
+        <>
+          {text}
+          <PieceStage className={size === "hero" ? "h-[22rem] sm:h-[28rem] lg:h-auto" : "h-80 sm:h-96 lg:h-auto"} images={c.fallback} name={c.imageAlt} />
+        </>
+      )}
+    </article>
+  );
+}
+
+/** Fotos das peças "flutuando" (substituem a foto do atleta até ela chegar). */
+function PieceStage({ images, className, name }: { images: string[]; className?: string; name: string }) {
+  const reduced = useReducedMotion();
+  const n = images.length;
+  // posições em % do palco: [left, top, largura, rotação, z]
+  const layout: [number, number, number, number, number][] =
+    n >= 3
+      ? [
+          [2, 14, 44, -8, 1],
+          [28, 4, 48, 0, 3],
+          [54, 14, 44, 8, 2],
+        ]
+      : n === 2
+        ? [
+            [6, 4, 58, -4, 2],
+            [44, 22, 52, 5, 1],
+          ]
+        : [[18, 4, 64, 0, 1]];
+  return (
+    <div aria-label={`Prévia: ${name}`} className={cn("relative", className)} role="img">
+      {images.slice(0, 3).map((src, i) => {
+        const [left, top, w, rot, z] = layout[i];
+        return (
+          <motion.div
+            animate={reduced ? undefined : { y: [0, -12, 0] }}
+            className="absolute aspect-[4/5]"
+            key={src}
+            style={{ left: `${left}%`, top: `${top}%`, width: `${w}%`, zIndex: z, maxHeight: "92%", rotate: rot }}
+            transition={{ duration: 6 + i, repeat: Infinity, ease: "easeInOut", delay: i * 0.6 }}
+          >
+            <Image alt="" className="object-contain drop-shadow-[0_24px_30px_rgb(0_0_0/0.35)]" fill sizes="(min-width: 1024px) 26vw, 50vw" src={src} />
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                         faixa de vantagens / coleções                      */
+/* -------------------------------------------------------------------------- */
+
+/** Faixa laranja com as vantagens, em loop (parada com movimento reduzido). */
+function Perks() {
+  const items = storeConfig.perks;
+  const half = [...items, ...items];
+  return (
+    <div aria-label="Vantagens da loja" className="theme-fixed relative mt-8 overflow-hidden bg-brand py-3.5 text-on-brand sm:mt-10" role="region">
+      <ul className="flex w-max animate-marquee items-center motion-reduce:animate-none">
+        {[...half, ...half].map((p, i) => (
+          <li aria-hidden={i >= items.length} className="flex shrink-0 items-center gap-6 pr-6 text-sm font-semibold tracking-wide uppercase sm:text-base" key={i}>
+            {p}
+            <span aria-hidden className="size-1.5 rounded-full bg-on-brand/50" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function CollectionCard({ collection: c, product, count, onBrowse }: { collection: Collection; product: Product | null; count: number; onBrowse: (f: Partial<StoreFilter>) => void }) {
+  const v = product?.variants.find((x) => x.id === c.color) ?? product?.variants[0];
+  const src = (v?.angles.find((a) => a.key === "frente") ?? v?.angles[0])?.src;
+  return (
+    <button
+      className="group relative block w-full overflow-hidden rounded-[1.75rem] bg-neutral-900 text-left ring-1 ring-white/10 transition-shadow hover:ring-brand/50 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+      onClick={() => onBrowse(c.filter)}
+      type="button"
+    >
+      <span className="relative block aspect-square">
+        <span aria-hidden className="absolute inset-0 bg-gradient-to-br from-brand/0 via-transparent to-brand/0 transition-colors duration-700 group-hover:from-brand/15 group-hover:to-brand/25" />
+        {src && (
+          <Image
+            alt=""
+            className="object-contain p-[10%] transition-transform duration-700 group-hover:-translate-y-1 group-hover:scale-105 motion-reduce:transition-none"
+            fill
+            sizes="(min-width: 1024px) 22vw, 45vw"
+            src={src}
+          />
+        )}
+      </span>
+      <span className="flex items-end justify-between gap-2 border-t border-white/5 p-4 sm:p-5">
+        <span className="min-w-0">
+          <span className="block text-base leading-tight font-semibold text-white sm:text-2xl">{c.title}</span>
+          <span className="mt-1 block text-[11px] text-neutral-400 sm:text-xs">
+            <span className="max-sm:hidden">{c.description} · </span>
+            {count} {count === 1 ? "peça" : "peças"}
+          </span>
+        </span>
+        <span className="theme-fixed grid size-8 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-transform duration-300 group-hover:-rotate-45 sm:size-10">
+          <ArrowDownRight aria-hidden className="size-4" />
+        </span>
+      </span>
+    </button>
   );
 }

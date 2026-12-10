@@ -10,12 +10,16 @@
  * Os dados são tipados e serializáveis (JSON puro) para migrar para o
  * Supabase/admin depois: `lib/store.ts` é o único lugar que lê este arquivo.
  *
- * Fotos: `public/uniformes/<slug>/<cor>/{frente,lado-dir,costas,lado-esq}.png`
- * e recortes do provador em `public/uniformes/recortes/<slug>-<cor>.png`
- * (veja `public/uniformes/README.md`). Basta substituir os arquivos.
+ * Fotos: `public/uniformes/<slug>/<cor>/<ângulo>.png`. Quais cores têm foto
+ * real (e em quais ângulos) fica em `config/uniformes-fotos.json`, atualizado
+ * pelos scripts `scripts/uniformes-fotos.py` e `scripts/uniformes-dividir.py`.
+ * Campanhas (fotos de atletas): `public/uniformes/campanhas/<id>.jpg`.
+ * Veja `public/uniformes/README.md`.
  */
 
-export type Category = "regata" | "manga-media" | "manga-longa" | "short";
+import fotosReais from "./uniformes-fotos.json";
+
+export type Category = "regata" | "manga-media" | "short";
 export type Gender = "masculino" | "feminino" | "unissex";
 export type Size = "PP" | "P" | "M" | "G" | "GG";
 /**
@@ -33,7 +37,7 @@ export type ProductVariant = {
   /** Cor da bolinha do seletor (CSS). `swatchAccent` = detalhe/viés. */
   swatch: string;
   swatchAccent?: string;
-  /** Fotos dos ângulos, na ordem do giro (frente → lado → costas → lado). */
+  /** Fotos dos ângulos, na ordem do giro (frente → diagonal → lateral → costas → diagonal 2). */
   angles: ProductAngle[];
   /** Close de detalhe (ex.: estampa do peito), fora do giro. Arquivo `detalhe.png`. */
   detail?: string;
@@ -62,6 +66,8 @@ export type Product = {
    */
   externalBuyUrl: string;
   inStock: boolean;
+  /** Selo do card (ex.: "Novo"). */
+  badge?: string;
 };
 
 /** Uma linha de pedido: o que o carrinho/checkout nativo vai receber no futuro. */
@@ -72,7 +78,6 @@ export const SIZES: Size[] = ["PP", "P", "M", "G", "GG"];
 export const CATEGORY_LABEL: Record<Category, string> = {
   regata: "Regata",
   "manga-media": "Manga Média",
-  "manga-longa": "Manga Longa",
   short: "Short",
 };
 
@@ -94,12 +99,14 @@ export const storeConfig = {
   title: "Vista o",
   accent: "PCVP",
   description:
-    "Uniformes oficiais do Paulo Coelho Vôlei de Praia, feitos para a areia. Escolha a peça, gire para ver de todos os lados e monte o seu conjunto.",
+    "Uniformes oficiais do Paulo Coelho Vôlei de Praia, feitos para a areia. Escolha a peça, gire em 360° para ver de todos os lados e peça pelo WhatsApp.",
   /** WhatsApp que recebe os pedidos (só dígitos, com DDI e DDD). */
   whatsapp: "5565999826809",
   /** "external": pedido por link. Futuro: "native" (carrinho + pagamento no site). */
   checkout: "external" as "external" | "native",
   note: "Peças sem foto real aparecem como prévia ilustrativa. Produção sob encomenda: confirmamos valor, prazo e entrega pelo WhatsApp.",
+  /** Faixa de vantagens abaixo do banner. */
+  perks: ["Proteção UV", "Secagem rápida", "Produção sob encomenda", "Pedido direto no WhatsApp", "Tamanhos PP ao GG", "Uniforme oficial PCVP"],
 };
 
 /* -------------------------------------------------------------------------- */
@@ -109,24 +116,30 @@ export const storeConfig = {
 /** Link padrão de pedido: WhatsApp da loja com a mensagem pronta. */
 const WHATSAPP_ORDER_URL = `https://wa.me/${storeConfig.whatsapp}?text={mensagem}`;
 
-const COLORS = {
+/** Cores da loja. O id é o nome da subpasta das fotos (`<slug>/<cor>/`). */
+export const COLORS = {
   laranja: { name: "Laranja oficial", swatch: "#ff6600", swatchAccent: "#141414" },
   preto: { name: "Preto", swatch: "#161616", swatchAccent: "#ff6600" },
+  branco: { name: "Branco", swatch: "#f4f4f2", swatchAccent: "#ff6600" },
 } as const;
-type ColorId = keyof typeof COLORS;
+export type ColorId = keyof typeof COLORS;
+export const COLOR_LABEL: Record<ColorId, string> = { laranja: "Laranja", preto: "Preto", branco: "Branco" };
 
-/** Fotos reais de uma cor: ângulos do giro (na ordem) e se há close de detalhe. */
-type PhotoSet = { angles: AngleKey[]; detail?: boolean };
+/** Fotos reais de uma cor: ângulos do giro (na ordem), close de detalhe e extensão dos arquivos. */
+export type PhotoSet = { angles: AngleKey[]; detail?: boolean; ext?: "png" | "jpg" };
+const PHOTOS = fotosReais as Record<string, PhotoSet>;
 
-/** Sem `photos`, a cor usa os 4 placeholders ilustrativos. */
-function variant(slug: string, color: ColorId, inStock = true, photos?: PhotoSet): ProductVariant {
+/** Sem foto real em `uniformes-fotos.json`, a cor usa os 4 placeholders ilustrativos. */
+function variant(slug: string, color: ColorId, inStock = true): ProductVariant {
   const base = `/uniformes/${slug}/${color}`;
+  const photos = PHOTOS[`${slug}/${color}`];
+  const ext = photos?.ext ?? "png";
   const keys = photos?.angles ?? ANGLE_ORDER;
   return {
     id: color,
     ...COLORS[color],
-    angles: keys.map((key) => ({ key, label: ANGLE_LABEL[key], src: `${base}/${key}.png` })),
-    detail: photos?.detail ? `${base}/detalhe.png` : undefined,
+    angles: keys.map((key) => ({ key, label: ANGLE_LABEL[key], src: `${base}/${key}.${photos ? ext : "png"}` })),
+    detail: photos?.detail ? `${base}/detalhe.${ext}` : undefined,
     photo: Boolean(photos),
     inStock,
   };
@@ -137,14 +150,12 @@ function product(
     colors: ColorId[];
     /** Cores esgotadas no momento. */
     soldOut?: ColorId[];
-    /** Cores com fotos reais (geradas por scripts/uniformes-fotos.py): ângulos na ordem do giro + detalhe. */
-    photos?: Partial<Record<ColorId, PhotoSet>>;
     sizes?: Size[];
     externalBuyUrl?: string;
   },
 ): Product {
-  const { colors, soldOut = [], photos = {}, sizes = SIZES, externalBuyUrl = WHATSAPP_ORDER_URL, ...rest } = p;
-  const variants = colors.map((c) => variant(p.slug, c, !soldOut.includes(c), photos[c]));
+  const { colors, soldOut = [], sizes = SIZES, externalBuyUrl = WHATSAPP_ORDER_URL, ...rest } = p;
+  const variants = colors.map((c) => variant(p.slug, c, !soldOut.includes(c)));
   return {
     id: p.slug,
     ...rest,
@@ -158,21 +169,13 @@ function product(
 
 export const products: Product[] = [
   product({
-    slug: "regata-masculina",
-    name: "Camisa Regata Masculina",
-    category: "regata",
-    gender: "masculino",
-    description: "Cava ampla para liberdade total no ataque e no bloqueio. Tecido leve com proteção UV.",
-    colors: ["laranja", "preto"],
-    photos: { laranja: { angles: ["frente", "diagonal", "costas", "diagonal-2"], detail: true } },
-  }),
-  product({
-    slug: "regata-feminina",
-    name: "Camisa Regata Feminina",
-    category: "regata",
-    gender: "feminino",
-    description: "Modelagem acinturada e cava nadador: não sai do lugar no mergulho.",
-    colors: ["laranja", "preto"],
+    slug: "manga-media-oficial",
+    name: "Camisa Manga Média Oficial",
+    category: "manga-media",
+    gender: "unissex",
+    description: "O novo modelo da coleção em três cores: manga média que protege do sol sem travar o movimento.",
+    badge: "Novo",
+    colors: ["branco", "preto", "laranja"],
   }),
   product({
     slug: "manga-media-masculina",
@@ -180,32 +183,15 @@ export const products: Product[] = [
     category: "manga-media",
     gender: "masculino",
     description: "Manga até o meio do braço: protege do sol sem travar o movimento.",
-    colors: ["laranja", "preto"],
-    photos: { laranja: { angles: ["frente", "diagonal", "lateral", "costas", "diagonal-2"], detail: true } },
+    colors: ["laranja"],
   }),
   product({
-    slug: "manga-media-feminina",
-    name: "Camisa Manga Média Feminina",
-    category: "manga-media",
-    gender: "feminino",
-    description: "Caimento ajustado e manga média, ideal para treinos de sol forte.",
-    colors: ["laranja", "preto"],
-  }),
-  product({
-    slug: "manga-longa-masculina",
-    name: "Camisa Manga Longa Masculina",
-    category: "manga-longa",
+    slug: "regata-masculina",
+    name: "Camisa Regata Masculina",
+    category: "regata",
     gender: "masculino",
-    description: "Proteção UV completa para treinos longos e torneios ao meio-dia.",
-    colors: ["laranja", "preto"],
-  }),
-  product({
-    slug: "manga-longa-feminina",
-    name: "Camisa Manga Longa Feminina",
-    category: "manga-longa",
-    gender: "feminino",
-    description: "Manga longa com punho em contraste e tecido respirável.",
-    colors: ["laranja", "preto"],
+    description: "Cava ampla para liberdade total no ataque e no bloqueio. Tecido leve com proteção UV.",
+    colors: ["laranja"],
   }),
   product({
     slug: "short-masculino",
@@ -213,8 +199,7 @@ export const products: Product[] = [
     category: "short",
     gender: "masculino",
     description: "Cós com cordão, secagem rápida e faixas laterais na cor da marca.",
-    colors: ["preto", "laranja"],
-    photos: { preto: { angles: ["frente", "diagonal", "costas"] } },
+    colors: ["preto"],
   }),
   product({
     slug: "short-feminino",
@@ -222,10 +207,10 @@ export const products: Product[] = [
     category: "short",
     gender: "feminino",
     description: "Comprimento curto, cós firme e tecido que não marca na areia.",
-    colors: ["preto", "laranja"],
+    badge: "Novo",
+    colors: ["laranja", "preto"],
   }),
 ];
-
 /* -------------------------------------------------------------------------- */
 /*                                    pedido                                  */
 /* -------------------------------------------------------------------------- */
@@ -255,50 +240,116 @@ export function checkoutUrl(lines: OrderLine[]) {
   return url.replace("{mensagem}", msg);
 }
 
-/* -------------------------------------------------------------------------- */
-/*                     modelos reais do provador                              */
-/* -------------------------------------------------------------------------- */
-
-/** Trecho vertical (frações da altura da foto, 0 = topo, 1 = base) enquadrado em cada modo. */
-export type FrameRegion = [top: number, bottom: number];
-
-/**
- * Foto de um(a) modelo real vestindo uma combinação. Quando o provador monta
- * exatamente esta combinação, mostra a foto (frente/costas). Sem foto, o
- * provador monta o look com as fotos das próprias peças.
- *
- * Arquivos: `public/uniformes/modelo-real/<id>-{frente,costas}.png`, 2:3
- * (ex.: 1200×1800), fundo transparente ou neutro, corpo inteiro centralizado.
- */
-export type ModelPhoto = {
-  id: string;
-  gender: Exclude<Gender, "unissex">;
-  top: { slug: string; color: string };
-  short: { slug: string; color: string };
-  frente: string;
-  costas: string;
-  /** "Só Camisa": da cabeça até a barra; "Só Short": da cintura aos pés. */
-  framing: { camisa: FrameRegion; short: FrameRegion };
-};
-
-/** Cadastra uma foto de modelo real (ver `ModelPhoto`). */
-export function modelPhoto(
-  id: string,
-  gender: ModelPhoto["gender"],
-  top: ModelPhoto["top"],
-  short: ModelPhoto["short"],
-  framing: ModelPhoto["framing"] = { camisa: [0.02, 0.62], short: [0.5, 0.99] },
-): ModelPhoto {
-  const base = `/uniformes/modelo-real/${id}`;
-  return { id, gender, top, short, framing, frente: `${base}-frente.png`, costas: `${base}-costas.png` };
+/** Contato geral com a loja (dúvidas, encomenda para times e turmas). */
+export function contactUrl(text = "Olá! Vim pela loja do site do PCVP e quero encomendar uniformes para o meu time/turma.") {
+  return WHATSAPP_ORDER_URL.replace("{mensagem}", encodeURIComponent(text));
 }
 
+/* -------------------------------------------------------------------------- */
+/*                     vitrine: coleções e campanhas                          */
+/* -------------------------------------------------------------------------- */
+
+/** Filtros da grade. As coleções e campanhas só aplicam um filtro pronto. */
+export type StoreFilter = {
+  gender: "todos" | "masculino" | "feminino";
+  category: "todas" | Category;
+  color: "todas" | ColorId;
+};
+export const DEFAULT_FILTER: StoreFilter = { gender: "todos", category: "todas", color: "todas" };
+
+/** Card de coleção/categoria: filtra a grade. A imagem é a frente da 1ª cor de `product` (ou a cor `color`). */
+export type Collection = {
+  id: string;
+  title: string;
+  description: string;
+  filter: Partial<StoreFilter>;
+  product: string;
+  color?: ColorId;
+};
+
+export const collections: Collection[] = [
+  { id: "manga-media", title: "Manga Média", description: "Proteção do sol em 4 opções", filter: { category: "manga-media" }, product: "manga-media-masculina" },
+  { id: "regata", title: "Regatas", description: "Liberdade no ataque", filter: { category: "regata" }, product: "regata-masculina" },
+  { id: "shorts", title: "Shorts", description: "Secagem rápida na areia", filter: { category: "short" }, product: "short-masculino" },
+  { id: "feminino", title: "Feminino", description: "Modelagem feita para elas", filter: { gender: "feminino" }, product: "short-feminino" },
+];
+
 /**
- * Fotos de modelos reais disponíveis. Vazio até as fotos finais chegarem em
- * `public/uniformes/modelo-real/`. Exemplo:
- *
- *   modelPhoto("masculino-regata-laranja-short-preto", "masculino",
- *     { slug: "regata-masculina", color: "laranja" },
- *     { slug: "short-masculino", color: "preto" }),
+ * Banner de campanha com foto de atleta usando o uniforme. A foto é
+ * `public/uniformes/campanhas/<id>.{jpg,jpeg,png,webp}`; enquanto ela não
+ * existe, o banner mostra as fotos das peças (`fallback`). O botão abre a
+ * ficha de `product` (Visão 3D + compra).
  */
-export const modelPhotos: ModelPhoto[] = [];
+export type Campaign = {
+  id: string;
+  eyebrow: string;
+  title: string;
+  /** Trecho do título em itálico laranja. */
+  accent: string;
+  description: string;
+  cta: string;
+  product: string;
+  /** Fotos de peças exibidas enquanto não há foto de atleta (resolvidas por `lib/store.ts`). */
+  fallback: string[];
+  imageAlt: string;
+  /** Ponto focal da foto (CSS `object-position`), ex.: "50% 20%". */
+  focus?: string;
+  /** Resolvido por `lib/store.ts`: caminho da foto do atleta, ou `null`. */
+  image: string | null;
+};
+
+/** Peça de um banner sem foto: produto, cor e ângulo (padrão: frente). */
+export type PieceRef = [product: string, color: ColorId, angle?: AngleKey];
+export type CampaignConfig = Omit<Campaign, "image" | "fallback"> & { fallback: PieceRef[] };
+const camisa = (slug: string, cor: ColorId, angulo?: AngleKey): PieceRef => [slug, cor, angulo];
+
+export const campaigns: CampaignConfig[] = [
+  {
+    id: "colecao-oficial",
+    eyebrow: "Coleção oficial",
+    title: "Vista as cores da",
+    accent: "areia",
+    description: "Camisas, regatas e shorts do PCVP com proteção UV e tecido de secagem rápida. Gire cada peça em 360° e peça pelo WhatsApp.",
+    cta: "Ver a camisa",
+    product: "manga-media-masculina",
+    fallback: [camisa("manga-media-masculina", "laranja"), camisa("short-masculino", "preto")],
+    imageAlt: "Atleta do PCVP com a camisa manga média laranja e o short preto",
+    focus: "50% 25%",
+  },
+  {
+    id: "masculino",
+    eyebrow: "Em quadra · Masculino",
+    title: "Feita para o",
+    accent: "ataque",
+    description: "Regata de cava ampla e short com faixas laterais.",
+    cta: "Comprar a regata",
+    product: "regata-masculina",
+    fallback: [camisa("regata-masculina", "laranja", "diagonal"), camisa("short-masculino", "preto", "diagonal")],
+    imageAlt: "Atleta do PCVP com a regata laranja",
+    focus: "50% 20%",
+  },
+  {
+    id: "feminino",
+    eyebrow: "Em quadra · Feminino",
+    title: "Firme em cada",
+    accent: "mergulho",
+    description: "Short feminino de cós firme, em laranja e preto.",
+    cta: "Comprar o short",
+    product: "short-feminino",
+    fallback: [camisa("short-feminino", "laranja"), camisa("short-feminino", "preto")],
+    imageAlt: "Atleta do PCVP com o short feminino",
+    focus: "50% 30%",
+  },
+  {
+    id: "manga-media",
+    eyebrow: "Lançamento",
+    title: "Manga Média em",
+    accent: "três cores",
+    description: "Branca, preta e laranja: o novo modelo oficial para treinos de sol forte e dias de torneio.",
+    cta: "Escolher a cor",
+    product: "manga-media-oficial",
+    fallback: [camisa("manga-media-oficial", "branco"), camisa("manga-media-oficial", "preto"), camisa("manga-media-oficial", "laranja")],
+    imageAlt: "Atletas do PCVP com a nova camisa manga média nas três cores",
+    focus: "50% 30%",
+  },
+];
