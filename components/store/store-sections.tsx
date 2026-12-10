@@ -322,7 +322,7 @@ function CampaignBanner({ campaign: c, size, tone = "texture", onShop }: { campa
 /**
  * Recortes transparentes dos atletas sobre o fundo da marca, lado a lado em
  * diagonal (o primeiro à frente e maior, o segundo à direita e um pouco mais
- * baixo). Halo laranja e anéis atrás, sombra suave, base esmaecida (as fotos
+ * baixo). Halo laranja e anéis atrás, sombra desfocada atrás de cada corpo, base esmaecida (as fotos
  * terminam na coxa) e etiquetas abaixo de cada um, sem nada sobre rostos ou
  * uniformes. `object-cover object-top`: o corte é sempre embaixo, nunca na
  * cabeça. A altura respeita a largura do palco (`cqw`), então os dois sempre
@@ -360,10 +360,13 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
               initial={reduced ? false : { opacity: 0, scale: 0.96, y: 28 }}
               transition={{ duration: 1.1, delay: 0.15 + i * 0.18, ease }}
             >
+              {/* profundidade: sombra desfocada atrás do corpo (um filtro drop-shadow no <img> deixaria a caixa da foto visível no tema claro) */}
+              <span aria-hidden className="absolute inset-x-[20%] top-[16%] bottom-[14%] rounded-[45%] bg-[rgb(90_40_0/0.16)] blur-2xl dark:bg-black/55" />
+              <span aria-hidden className="absolute inset-x-[26%] top-[6%] h-[30%] rounded-full bg-brand/0 blur-2xl dark:bg-brand/20" />
               <div className="absolute inset-0 origin-bottom transition-transform duration-700 ease-out group-hover/athlete:scale-[1.025] motion-reduce:transition-none motion-reduce:group-hover/athlete:scale-100">
                 <Image
                   alt={c.alt}
-                  className="[mask-image:linear-gradient(to_bottom,#000_74%,transparent_99%)] object-cover object-top [filter:drop-shadow(0_24px_28px_rgb(60_25_0/0.22))_drop-shadow(0_0_1px_rgb(0_0_0/0.25))] dark:[filter:drop-shadow(0_28px_40px_rgb(0_0_0/0.6))_drop-shadow(0_0_24px_rgb(255_102_0/0.18))]"
+                  className="[mask-image:linear-gradient(to_bottom,#000_74%,transparent_99%)] object-cover object-top"
                   fill
                   priority={priority}
                   sizes="(min-width: 1024px) 26vw, 50vw"
