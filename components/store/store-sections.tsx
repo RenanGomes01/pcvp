@@ -378,7 +378,7 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
       <span aria-hidden className="absolute top-[13%] left-1/2 -z-10 aspect-square w-[min(68%,26rem)] -translate-x-1/2 rounded-full border border-dashed border-white/15" />
       {/* área do grupo um pouco mais larga que o palco: no celular avança só sobre as margens transparentes das fotos;
           no desktop entra no recuo interno do bloco de texto (sem alcançar o texto) */}
-      <div className="absolute -inset-x-3 top-[3%] bottom-12 [container-type:size] sm:bottom-14 lg:right-0 lg:-left-12">
+      <div className="absolute -inset-x-3 top-[3%] bottom-12 [container-type:size] sm:bottom-14 lg:right-0 lg:-left-5">
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={{ height: `min(100cqh, ${(100 / width).toFixed(2)}cqw)`, aspectRatio: width }}>
           {cutouts.map((c) => {
             const front = (c.z ?? 1) === maxZ && cutouts.length > 1;

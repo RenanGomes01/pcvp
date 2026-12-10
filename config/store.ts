@@ -355,11 +355,11 @@ export const campaigns: CampaignConfig[] = [
         shortLabel: "Conjunto",
         // quase do porte do Felippe; x negativo: o grupo cresce para a esquerda e o Felippe e a Alana não saem do lugar
         height: 0.94,
-        x: -0.07,
+        x: -0.035,
         z: 2,
       },
       { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial", shortLabel: "Regata", height: 1, x: 0.311, z: 1 },
-      { file: "alana-media-preta.png", alt: "Atleta do PCVP vestindo a camisa manga média preta", label: "Manga Média preta", shortLabel: "Manga Média", height: 0.8, x: 0.8, z: 2 },
+      { file: "alana-media-preta.png", alt: "Atleta do PCVP vestindo a camisa manga média preta", label: "Manga Média preta", shortLabel: "Manga Média", height: 0.8, x: 0.765, z: 2 },
     ],
   },
   {
