@@ -306,7 +306,7 @@ function CampaignBanner({ campaign: c, size, tone = "texture", onShop }: { campa
           {c.cutouts?.length ? (
             // no celular os atletas vêm antes do texto (aparecem já na primeira tela)
             <AthleteStage
-              className={size === "hero" ? "order-first h-[24rem] sm:h-[32rem] lg:order-none lg:h-auto" : "h-96 sm:h-[30rem] lg:h-auto"}
+              className={size === "hero" ? "order-first h-[21.5rem] sm:h-[32rem] lg:order-none lg:h-auto" : "h-96 sm:h-[30rem] lg:h-auto"}
               cutouts={c.cutouts}
               priority={size === "hero"}
             />
@@ -319,86 +319,112 @@ function CampaignBanner({ campaign: c, size, tone = "texture", onShop }: { campa
   );
 }
 
-/**
- * Recortes transparentes dos atletas sobre o fundo da marca, lado a lado em
- * diagonal (o primeiro à frente e maior, o segundo à direita e um pouco mais
- * baixo). Halo laranja e anéis atrás, sombra desfocada atrás de cada corpo, base esmaecida (as fotos
- * terminam na coxa) e etiquetas abaixo de cada um, sem nada sobre rostos ou
- * uniformes. `object-cover object-top`: o corte é sempre embaixo, nunca na
- * cabeça. A altura respeita a largura do palco (`cqw`), então os dois sempre
- * cabem lado a lado, sem rolagem lateral. Entrada escalonada, parallax contido
- * e zoom leve no hover, tudo desligado com movimento reduzido.
- */
 /** Proporção do quadro de cada atleta (largura ÷ altura). */
 const FRAME = 29 / 50;
 
+/** Largura do grupo em unidades da altura do grupo (borda direita do quadro mais à direita). */
+const groupWidth = (cutouts: Cutout[]) => Math.max(...cutouts.map((c) => c.x + c.height * FRAME));
+
 /**
- * `sizes` do recorte. Com `object-cover`, uma foto mais larga que o quadro é
- * ampliada até cobrir a altura: a foto renderizada fica `ratio / FRAME` vezes
- * mais larga que o quadro. Sem essa conta o navegador baixaria uma versão do
- * tamanho do quadro e a ampliaria (ex.: Felippe, 2400×1792 com o atleta no
- * meio, saía 4× ampliado no desktop e 6,7× no iPhone).
- * Quadro ≈ 23vw no desktop (pedimos 26vw, com folga) e 48vw no celular para o atleta de altura 1.
+ * `sizes` do recorte. O grupo ocupa ≈ 44vw no desktop e ≈ 90vw no celular
+ * (pedimos um pouco mais, com folga); o quadro do atleta é uma fração disso.
+ * Com `object-cover`, uma foto mais larga que o quadro é ampliada até cobrir a
+ * altura: a foto renderizada fica `ratio / FRAME` vezes mais larga que o
+ * quadro. Sem essa conta o navegador baixaria uma versão do tamanho do quadro
+ * e a ampliaria (ex.: Felippe, 2400×1792 com o atleta no meio).
  */
-function cutoutSizes(c: Cutout) {
+function cutoutSizes(c: Cutout, width: number) {
   const cover = Math.max(1, (c.ratio ?? FRAME) / FRAME);
-  const vw = (base: number) => `${Math.ceil(base * c.height * cover)}vw`;
-  return `(min-width: 1024px) ${vw(26)}, ${vw(48)}`;
+  const share = (c.height * FRAME) / width;
+  const vw = (group: number) => `${Math.ceil(group * share * cover)}vw`;
+  return `(min-width: 1024px) ${vw(48)}, ${vw(94)}`;
 }
 
+/**
+ * Grupo de atletas (recortes transparentes) sobre o fundo da marca. O grupo
+ * tem proporção fixa e cada atleta é posicionado em % dele (`Cutout.x`,
+ * `height`, `z`), então a sobreposição leve entre eles é a mesma em qualquer
+ * tela; a altura do grupo é limitada pela largura do palco (`cqw`), sem rolagem
+ * lateral. Halo laranja e anéis atrás, sombra desfocada separada atrás de cada
+ * corpo (nada de drop-shadow no `<img>`, que deixava a caixa da foto visível no
+ * tema claro), base esmaecida e etiquetas abaixo de cada um, sem nada sobre
+ * rostos. `object-cover object-top`: o corte é sempre embaixo, nunca na cabeça.
+ * Entrada escalonada (o do meio primeiro), parallax em duas profundidades e
+ * zoom leve no hover, tudo desligado com movimento reduzido.
+ */
 function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; className?: string; priority?: boolean }) {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const yFront = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [18, -18]);
   const yBack = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [8, -8]);
-  // largura total ≈ soma das alturas × proporção do quadro (29/50), menos a sobreposição das margens transparentes
-  const fit = 100 / (cutouts.reduce((a, c) => a + c.height, 0) * 0.58 * 0.93);
+  const width = groupWidth(cutouts);
+  const maxZ = Math.max(...cutouts.map((c) => c.z ?? 1));
+  // quem está mais atrás entra primeiro
+  const order = [...cutouts].sort((a, b) => (a.z ?? 1) - (b.z ?? 1)).map((c) => c.src);
   return (
     <div className={cn("group/athlete relative isolate", className)} ref={ref}>
       {/* halo: laranja da marca, mais quente no tema claro e mais aceso no escuro */}
       <span
         aria-hidden
-        className="absolute top-[4%] left-1/2 -z-10 aspect-square w-[min(120%,44rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-brand)_42%,transparent),color-mix(in_oklab,var(--color-brand-soft)_16%,transparent)_55%,transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-brand)_55%,transparent),color-mix(in_oklab,var(--color-brand)_14%,transparent)_60%,transparent)]"
+        className="absolute top-[4%] left-1/2 -z-10 aspect-square w-[min(120%,46rem)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-brand)_42%,transparent),color-mix(in_oklab,var(--color-brand-soft)_16%,transparent)_55%,transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-brand)_55%,transparent),color-mix(in_oklab,var(--color-brand)_14%,transparent)_60%,transparent)]"
       />
       {/* anéis editoriais atrás dos atletas */}
-      <span aria-hidden className="absolute top-[8%] left-1/2 -z-10 aspect-square w-[min(84%,32rem)] -translate-x-1/2 rounded-full border border-brand/35 dark:border-brand/25" />
-      <span aria-hidden className="absolute top-[15%] left-1/2 -z-10 aspect-square w-[min(66%,25rem)] -translate-x-1/2 rounded-full border border-dashed border-white/15" />
-      <div className="@container absolute inset-x-0 top-[3%] bottom-12 flex items-end justify-center sm:bottom-14">
-        {cutouts.map((c, i) => (
-          <motion.div
-            className={cn("relative aspect-[29/50] shrink-0", i > 0 && "-ml-[3%]")} // = FRAME
-            key={c.src}
-            style={{ height: `min(${c.height * 100}%, ${(c.height * fit).toFixed(1)}cqw)`, y: i === 0 ? yFront : yBack, zIndex: cutouts.length - i }}
-          >
-            <motion.div
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              className="absolute inset-0"
-              initial={reduced ? false : { opacity: 0, scale: 0.96, y: 28 }}
-              transition={{ duration: 1.1, delay: 0.15 + i * 0.18, ease }}
-            >
-              {/* profundidade: sombra desfocada atrás do corpo (um filtro drop-shadow no <img> deixaria a caixa da foto visível no tema claro) */}
-              <span aria-hidden className="absolute inset-x-[20%] top-[16%] bottom-[14%] rounded-[45%] bg-[rgb(90_40_0/0.16)] blur-2xl dark:bg-black/55" />
-              <span aria-hidden className="absolute inset-x-[26%] top-[6%] h-[30%] rounded-full bg-brand/0 blur-2xl dark:bg-brand/20" />
-              <div className="absolute inset-0 origin-bottom transition-transform duration-700 ease-out group-hover/athlete:scale-[1.025] motion-reduce:transition-none motion-reduce:group-hover/athlete:scale-100">
-                <Image
-                  alt={c.alt}
-                  className="[mask-image:linear-gradient(to_bottom,#000_74%,transparent_99%)] object-cover object-top"
-                  fill
-                  priority={priority}
-                  quality={90}
-                  sizes={cutoutSizes(c)}
-                  src={c.src}
-                />
-              </div>
-              {/* etiqueta abaixo da foto, fora do corpo do atleta */}
-              <p className="absolute top-full left-1/2 mt-2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-neutral-950/75 px-3 py-1.5 text-[11px] font-semibold tracking-wide whitespace-nowrap text-white ring-1 ring-white/10 backdrop-blur sm:mt-3 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs">
-                <span aria-hidden className="size-1.5 rounded-full bg-brand sm:size-2" />
-                {c.label}
-              </p>
-            </motion.div>
-          </motion.div>
-        ))}
+      <span aria-hidden className="absolute top-[6%] left-1/2 -z-10 aspect-square w-[min(86%,33rem)] -translate-x-1/2 rounded-full border border-brand/35 dark:border-brand/25" />
+      <span aria-hidden className="absolute top-[13%] left-1/2 -z-10 aspect-square w-[min(68%,26rem)] -translate-x-1/2 rounded-full border border-dashed border-white/15" />
+      <div className="absolute inset-x-0 top-[3%] bottom-12 [container-type:size] sm:bottom-14">
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={{ height: `min(100cqh, ${(100 / width).toFixed(2)}cqw)`, aspectRatio: width }}>
+          {cutouts.map((c) => {
+            const front = (c.z ?? 1) === maxZ && cutouts.length > 1;
+            return (
+              <motion.div
+                className="absolute bottom-0"
+                key={c.src}
+                style={{
+                  left: `${((c.x / width) * 100).toFixed(2)}%`,
+                  width: `${((c.height * FRAME * 100) / width).toFixed(2)}%`,
+                  height: `${c.height * 100}%`,
+                  zIndex: c.z ?? 1,
+                  y: front ? yFront : yBack,
+                }}
+              >
+                <motion.div
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  className="absolute inset-0"
+                  initial={reduced ? false : { opacity: 0, scale: 0.96, y: 28 }}
+                  transition={{ duration: 1.1, delay: 0.15 + order.indexOf(c.src) * 0.16, ease }}
+                >
+                  {/* profundidade: sombra desfocada atrás do corpo */}
+                  <span aria-hidden className="absolute inset-x-[22%] top-[16%] bottom-[14%] rounded-[45%] bg-[rgb(90_40_0/0.16)] blur-2xl dark:bg-black/55" />
+                  <span aria-hidden className="absolute inset-x-[28%] top-[6%] h-[30%] rounded-full bg-brand/0 blur-2xl dark:bg-brand/20" />
+                  <div className="absolute inset-0 origin-bottom transition-transform duration-700 ease-out group-hover/athlete:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover/athlete:scale-100">
+                    <Image
+                      alt={c.alt}
+                      className="[mask-image:linear-gradient(to_bottom,#000_74%,transparent_99%)] object-cover object-top"
+                      fill
+                      priority={priority}
+                      quality={90}
+                      sizes={cutoutSizes(c, width)}
+                      src={c.src}
+                    />
+                  </div>
+                  {/* etiqueta abaixo da foto, fora do corpo do atleta (curta no celular) */}
+                  <p className="absolute top-full left-1/2 mt-2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-neutral-950/75 px-2.5 py-1.5 text-[11px] font-semibold tracking-wide whitespace-nowrap text-white ring-1 ring-white/10 backdrop-blur sm:mt-3 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs">
+                    <span aria-hidden className="size-1.5 rounded-full bg-brand sm:size-2" />
+                    {c.shortLabel ? (
+                      <>
+                        <span className="sm:hidden">{c.shortLabel}</span>
+                        <span className="max-sm:hidden">{c.label}</span>
+                      </>
+                    ) : (
+                      c.label
+                    )}
+                  </p>
+                </motion.div>
+              </motion.div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

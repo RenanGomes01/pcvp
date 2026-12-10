@@ -307,14 +307,23 @@ export type Campaign = {
 /** Peça de um banner sem foto: produto, cor e ângulo (padrão: frente). */
 export type PieceRef = [product: string, color: ColorId, angle?: AngleKey];
 /**
- * Recorte de atleta. `height`: altura relativa no palco (1 = palco inteiro),
- * para igualar o tamanho das cabeças entre fotos com enquadramentos diferentes.
+ * Recorte de atleta no grupo do banner. As medidas são frações da ALTURA do
+ * grupo (a do atleta mais alto): `height` é a altura do quadro do atleta e `x`
+ * a posição da borda esquerda do quadro. O quadro tem proporção fixa 29:50 e a
+ * foto entra com `object-cover object-top`. Ajuste `x` para aproximar/afastar
+ * (a sobreposição fica igual em qualquer tela) e `z` para decidir quem fica
+ * na frente.
  */
 export type Cutout = {
   src: string;
   alt: string;
+  /** Etiqueta abaixo do atleta. */
   label: string;
+  /** Etiqueta curta para o celular (opcional). */
+  shortLabel?: string;
   height: number;
+  x: number;
+  z?: number;
   /** Largura ÷ altura do PNG (lido no build por `lib/store.ts`), para pedir a resolução certa. */
   ratio?: number;
 };
@@ -331,15 +340,25 @@ export const campaigns: CampaignConfig[] = [
     eyebrow: "Coleção oficial",
     title: "Vista as cores da",
     accent: "areia",
-    description: "A regata oficial e a nova Manga Média que o time usa nos torneios, com proteção UV e secagem rápida. Gire cada peça em 360° e peça pelo WhatsApp.",
+    description: "Regata oficial, Manga Média e Short Feminino que o time usa nos torneios, com proteção UV e secagem rápida. Gire cada peça em 360° e peça pelo WhatsApp.",
     cta: "Ver a regata",
     product: "regata-masculina",
     fallback: [camisa("regata-masculina", "laranja"), camisa("short-masculino", "preto")],
-    imageAlt: "Atletas do PCVP com a regata oficial laranja e a manga média preta",
+    imageAlt: "Três atletas do PCVP com a regata oficial, a manga média e o short feminino",
     focus: "50% 25%",
+    // trio: Laryssa à esquerda e Alana à direita, à frente do Felippe e sobrepondo de leve os braços dele
     cutouts: [
-      { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial", height: 1 },
-      { file: "alana-media-preta.png", alt: "Atleta do PCVP vestindo a camisa manga média preta", label: "Manga Média preta", height: 0.8 },
+      {
+        file: "laryssa-conjunto.png",
+        alt: "Atleta do PCVP vestindo a camisa manga média branca e o short feminino laranja",
+        label: "Manga Média branca + Short",
+        shortLabel: "Conjunto",
+        height: 0.8,
+        x: 0,
+        z: 2,
+      },
+      { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial", shortLabel: "Regata", height: 1, x: 0.311, z: 1 },
+      { file: "alana-media-preta.png", alt: "Atleta do PCVP vestindo a camisa manga média preta", label: "Manga Média preta", shortLabel: "Manga Média", height: 0.8, x: 0.8, z: 2 },
     ],
   },
   {
