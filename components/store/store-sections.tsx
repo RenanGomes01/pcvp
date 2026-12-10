@@ -322,11 +322,15 @@ function CampaignBanner({ campaign: c, size, tone = "texture", onShop }: { campa
 /** Proporção do quadro de cada atleta (largura ÷ altura). */
 const FRAME = 29 / 50;
 
-/** Largura do grupo em unidades da altura do grupo (borda direita do quadro mais à direita). */
-const groupWidth = (cutouts: Cutout[]) => Math.max(...cutouts.map((c) => c.x + c.height * FRAME));
+/** Limites do grupo em unidades da altura do grupo: borda esquerda do quadro mais à esquerda e largura total. */
+function groupBounds(cutouts: Cutout[]) {
+  const left = Math.min(...cutouts.map((c) => c.x));
+  const right = Math.max(...cutouts.map((c) => c.x + c.height * FRAME));
+  return { left, width: right - left };
+}
 
 /**
- * `sizes` do recorte. O grupo ocupa ≈ 44vw no desktop e ≈ 90vw no celular
+ * `sizes` do recorte. O grupo ocupa ≈ 48vw no desktop e ≈ 96vw no celular
  * (pedimos um pouco mais, com folga); o quadro do atleta é uma fração disso.
  * Com `object-cover`, uma foto mais larga que o quadro é ampliada até cobrir a
  * altura: a foto renderizada fica `ratio / FRAME` vezes mais larga que o
@@ -337,7 +341,7 @@ function cutoutSizes(c: Cutout, width: number) {
   const cover = Math.max(1, (c.ratio ?? FRAME) / FRAME);
   const share = (c.height * FRAME) / width;
   const vw = (group: number) => `${Math.ceil(group * share * cover)}vw`;
-  return `(min-width: 1024px) ${vw(48)}, ${vw(94)}`;
+  return `(min-width: 1024px) ${vw(52)}, ${vw(100)}`;
 }
 
 /**
@@ -358,7 +362,7 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const yFront = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [18, -18]);
   const yBack = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [8, -8]);
-  const width = groupWidth(cutouts);
+  const { left: x0, width } = groupBounds(cutouts);
   const maxZ = Math.max(...cutouts.map((c) => c.z ?? 1));
   // quem está mais atrás entra primeiro
   const order = [...cutouts].sort((a, b) => (a.z ?? 1) - (b.z ?? 1)).map((c) => c.src);
@@ -372,16 +376,20 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
       {/* anéis editoriais atrás dos atletas */}
       <span aria-hidden className="absolute top-[6%] left-1/2 -z-10 aspect-square w-[min(86%,33rem)] -translate-x-1/2 rounded-full border border-brand/35 dark:border-brand/25" />
       <span aria-hidden className="absolute top-[13%] left-1/2 -z-10 aspect-square w-[min(68%,26rem)] -translate-x-1/2 rounded-full border border-dashed border-white/15" />
-      <div className="absolute inset-x-0 top-[3%] bottom-12 [container-type:size] sm:bottom-14">
+      {/* área do grupo um pouco mais larga que o palco: no celular avança só sobre as margens transparentes das fotos;
+          no desktop entra no recuo interno do bloco de texto (sem alcançar o texto) */}
+      <div className="absolute -inset-x-3 top-[3%] bottom-12 [container-type:size] sm:bottom-14 lg:right-0 lg:-left-12">
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={{ height: `min(100cqh, ${(100 / width).toFixed(2)}cqw)`, aspectRatio: width }}>
           {cutouts.map((c) => {
             const front = (c.z ?? 1) === maxZ && cutouts.length > 1;
+            // o da ponta direita encosta na borda do cartão no celular: a etiqueta dele alinha pelo lado de dentro
+            const rightmost = cutouts.length > 1 && c.x + c.height * FRAME === x0 + width;
             return (
               <motion.div
                 className="absolute bottom-0"
                 key={c.src}
                 style={{
-                  left: `${((c.x / width) * 100).toFixed(2)}%`,
+                  left: `${(((c.x - x0) / width) * 100).toFixed(2)}%`,
                   width: `${((c.height * FRAME * 100) / width).toFixed(2)}%`,
                   height: `${c.height * 100}%`,
                   zIndex: c.z ?? 1,
@@ -409,7 +417,12 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
                     />
                   </div>
                   {/* etiqueta abaixo da foto, fora do corpo do atleta (curta no celular) */}
-                  <p className="absolute top-full left-1/2 mt-2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-neutral-950/75 px-2.5 py-1.5 text-[11px] font-semibold tracking-wide whitespace-nowrap text-white ring-1 ring-white/10 backdrop-blur sm:mt-3 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs">
+                  <p
+                    className={cn(
+                      "absolute top-full left-1/2 mt-2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-neutral-950/75 px-2.5 py-1.5 text-[11px] font-semibold tracking-wide whitespace-nowrap text-white ring-1 ring-white/10 backdrop-blur sm:mt-3 sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs",
+                      rightmost && "max-sm:right-[14%] max-sm:left-auto max-sm:translate-x-0",
+                    )}
+                  >
                     <span aria-hidden className="size-1.5 rounded-full bg-brand sm:size-2" />
                     {c.shortLabel ? (
                       <>

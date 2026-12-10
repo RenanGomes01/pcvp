@@ -309,7 +309,7 @@ export type PieceRef = [product: string, color: ColorId, angle?: AngleKey];
 /**
  * Recorte de atleta no grupo do banner. As medidas são frações da ALTURA do
  * grupo (a do atleta mais alto): `height` é a altura do quadro do atleta e `x`
- * a posição da borda esquerda do quadro. O quadro tem proporção fixa 29:50 e a
+ * a posição da borda esquerda do quadro (pode ser negativa). O quadro tem proporção fixa 29:50 e a
  * foto entra com `object-cover object-top`. Ajuste `x` para aproximar/afastar
  * (a sobreposição fica igual em qualquer tela) e `z` para decidir quem fica
  * na frente.
@@ -353,8 +353,9 @@ export const campaigns: CampaignConfig[] = [
         alt: "Atleta do PCVP vestindo a camisa manga média branca e o short feminino laranja",
         label: "Manga Média branca + Short",
         shortLabel: "Conjunto",
-        height: 0.8,
-        x: 0,
+        // quase do porte do Felippe; x negativo: o grupo cresce para a esquerda e o Felippe e a Alana não saem do lugar
+        height: 0.94,
+        x: -0.07,
         z: 2,
       },
       { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial", shortLabel: "Regata", height: 1, x: 0.311, z: 1 },
