@@ -32,7 +32,7 @@ const GRAIN = 1.6; // raio (px CSS)
 const STEP = 4.2; // distância entre grãos na pilha
 const ROW = STEP * 0.88; // altura de cada camada (camadas desencontradas encaixam)
 const PAD = 5; // folga entre a pilha e o vidro
-const FILL = 0.9; // a maior coluna da aba ocupa 90% do tubo
+const FILL = 0.9; // o maior valor entre TODAS as abas ocupa 90% do tubo
 const G = 0.25; // gravidade (px/quadro²)
 const SPOUT = 40; // altura do bico de despejo acima da boca do tubo
 const MOUTH = 6; // o grão só sai do tubo depois de passar esta folga acima da boca
@@ -157,6 +157,10 @@ function newGrain(): Grain {
 export default function ParticleChart({ tabs, header, className, height = 180 }: ParticleChartProps) {
   const [tabId, setTabId] = useState(tabs[0]?.id);
   const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
+  // teto compartilhado: o maior valor de todas as abas. Assim a areia é
+  // proporcional entre filtros (10 ocupa bem menos que 35) e 0 fica vazio,
+  // em vez de cada aba esticar a própria maior coluna até o topo.
+  const ceiling = Math.max(1, ...tabs.flatMap((t) => t.columns.map((c) => c.value)));
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -172,7 +176,7 @@ export default function ParticleChart({ tabs, header, className, height = 180 }:
   const outRef = useRef<number[]>([]);
   /** destinos dos próximos grãos a decolar (fila) */
   const destRef = useRef<number[]>([]);
-  /** grãos por unidade do valor exibido, por tubo (escala da aba atual) */
+  /** grãos por unidade do valor exibido, por tubo (mesma escala em todas as abas) */
   const scaleRef = useRef<number[]>([]);
   /** número exibido em cada tubo (interpolado até a contagem real da areia) */
   const shownRef = useRef<number[]>([]);
@@ -412,9 +416,10 @@ export default function ParticleChart({ tabs, header, className, height = 180 }:
   /** Ajusta a areia aos valores da aba atual. `snap` posiciona tudo sem animação. */
   const sync = (snap: boolean) => {
     const tubes = measure();
-    const max = Math.max(...tab.columns.map((c) => c.value), 1);
-    const targets = tubes.map((tube, c) => Math.round((tab.columns[c].value / max) * capacity(tube) * FILL));
-    scaleRef.current = tubes.map((tube) => (capacity(tube) * FILL) / max);
+    const scale = tubes.map((tube) => (capacity(tube) * FILL) / ceiling);
+    // mesma escala para todas as abas: o número no tubo (grãos ÷ escala) é o dado exato
+    const targets = tubes.map((_, c) => Math.round(tab.columns[c].value * scale[c]));
+    scaleRef.current = scale;
     const piles = pilesRef.current;
     const air = airRef.current;
 
