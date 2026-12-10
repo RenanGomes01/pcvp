@@ -297,19 +297,24 @@ export type Campaign = {
   /** Resolvido por `lib/store.ts`: caminho da foto do atleta, ou `null`. */
   image: string | null;
   /**
-   * Recorte do atleta com fundo transparente (PNG em `public/uniformes/campanhas/`),
-   * exibido sobre o fundo da marca no lugar das peças flutuantes. Resolvido por
-   * `lib/store.ts`: `null` se o arquivo não existir.
+   * Recortes de atletas com fundo transparente (PNGs em `public/uniformes/campanhas/`),
+   * exibidos lado a lado em diagonal sobre o fundo da marca, no lugar das peças
+   * flutuantes. Resolvido por `lib/store.ts`: só entram os arquivos que existem.
    */
-  cutout?: { src: string; alt: string; label: string } | null;
+  cutouts?: Cutout[];
 };
 
 /** Peça de um banner sem foto: produto, cor e ângulo (padrão: frente). */
 export type PieceRef = [product: string, color: ColorId, angle?: AngleKey];
-export type CampaignConfig = Omit<Campaign, "image" | "fallback" | "cutout"> & {
+/**
+ * Recorte de atleta. `height`: altura relativa no palco (1 = palco inteiro),
+ * para igualar o tamanho das cabeças entre fotos com enquadramentos diferentes.
+ */
+export type Cutout = { src: string; alt: string; label: string; height: number };
+export type CampaignConfig = Omit<Campaign, "image" | "fallback" | "cutouts"> & {
   fallback: PieceRef[];
-  /** Nome do PNG transparente em `public/uniformes/campanhas/`, com texto alternativo e etiqueta. */
-  cutout?: { file: string; alt: string; label: string };
+  /** PNGs transparentes em `public/uniformes/campanhas/` (o primeiro fica à frente, à esquerda). */
+  cutouts?: (Omit<Cutout, "src"> & { file: string })[];
 };
 const camisa = (slug: string, cor: ColorId, angulo?: AngleKey): PieceRef => [slug, cor, angulo];
 
@@ -319,13 +324,16 @@ export const campaigns: CampaignConfig[] = [
     eyebrow: "Coleção oficial",
     title: "Vista as cores da",
     accent: "areia",
-    description: "A regata oficial laranja e preta que o time usa nos torneios, com proteção UV e secagem rápida. Gire cada peça em 360° e peça pelo WhatsApp.",
+    description: "A regata oficial e a nova Manga Média que o time usa nos torneios, com proteção UV e secagem rápida. Gire cada peça em 360° e peça pelo WhatsApp.",
     cta: "Ver a regata",
     product: "regata-masculina",
     fallback: [camisa("regata-masculina", "laranja"), camisa("short-masculino", "preto")],
-    imageAlt: "Atleta do PCVP com a regata oficial laranja",
+    imageAlt: "Atletas do PCVP com a regata oficial laranja e a manga média preta",
     focus: "50% 25%",
-    cutout: { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial · laranja e preta" },
+    cutouts: [
+      { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial", height: 1 },
+      { file: "alana-media-preta.png", alt: "Atleta do PCVP vestindo a camisa manga média preta", label: "Manga Média preta", height: 0.8 },
+    ],
   },
   {
     id: "masculino",

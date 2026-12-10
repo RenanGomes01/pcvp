@@ -41,8 +41,11 @@ export default function Catalog({
   filter: StoreFilter;
   onFilter: (f: StoreFilter) => void;
   onOpen: (p: Product, color?: string) => void;
-  /** Card promocional no fim da grade (só sem filtros). */
-  promo?: { title: string; description: string; cta: string; href: string };
+  /**
+   * Card promocional no fim da grade. Ocupa exatamente as colunas que sobram na
+   * última linha (2 no celular, 3 no desktop), então a grade nunca fica com buraco.
+   */
+  promo?: Promo;
 }) {
   const reduced = useReducedMotion();
   const list = products.filter((p) => matches(p, filter));
@@ -95,8 +98,8 @@ export default function Catalog({
               <ProductCard color={filter.color === "todas" ? undefined : filter.color} onOpen={onOpen} product={p} />
             </GridItem>
           ))}
-          {promo && isDefault(filter) && (
-            <GridItem i={list.length} key="promo" reduced={reduced}>
+          {promo && list.length > 0 && (
+            <GridItem className={promoSpan(list.length)} i={list.length} key="promo" reduced={reduced}>
               <PromoCard {...promo} />
             </GridItem>
           )}
@@ -114,11 +117,18 @@ export default function Catalog({
   );
 }
 
-function GridItem({ children, i, reduced }: { children: ReactNode; i: number; reduced: boolean | null }) {
+/** Colunas que o card promocional ocupa para completar a última linha (grade de 2 e de 3). */
+function promoSpan(n: number) {
+  const mobile = n % 2 === 0 ? "col-span-2" : "col-span-1";
+  const desktop = ["lg:col-span-3", "lg:col-span-2", "lg:col-span-1"][n % 3];
+  return `${mobile} ${desktop}`;
+}
+
+function GridItem({ children, i, reduced, className }: { children: ReactNode; i: number; reduced: boolean | null; className?: string }) {
   return (
     <motion.li
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      className="h-full"
+      className={cn("h-full", className)}
       exit={{ opacity: 0, scale: reduced ? 1 : 0.94 }}
       initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 16 }}
       layout={!reduced}
@@ -206,7 +216,8 @@ function ProductCard({ product, color, onOpen }: { product: Product; color?: str
               src={back.src}
             />
           )}
-          <span className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          {/* reserva o canto do selo 3D: no celular as etiquetas quebram de linha em vez de ficar por baixo dele */}
+          <span className={cn("absolute top-3 left-3 flex flex-wrap gap-1.5", variant.angles.length > 1 ? "right-16" : "right-3")}>
             {product.badge && (
               <span className="theme-fixed rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold tracking-wide text-on-brand uppercase shadow-md shadow-brand/30">
                 {product.badge}
@@ -257,25 +268,55 @@ function ProductCard({ product, color, onOpen }: { product: Product; color?: str
   );
 }
 
-/** Card de propaganda dentro da grade (encomenda para times/turmas). */
-function PromoCard({ title, description, cta, href }: { title: string; description: string; cta: string; href: string }) {
+export type Promo = { title: string; description: string; cta: string; href: string; /** Fotos de peças que preenchem o card. */ images?: string[] };
+
+/**
+ * Card de propaganda dentro da grade (encomenda para times/turmas). Usa
+ * container query: estreito (1 coluna) empilha texto, peças e botão; largo
+ * (2 ou 3 colunas) põe o texto à esquerda e as peças à direita.
+ */
+function PromoCard({ title, description, cta, href, images = [] }: Promo) {
   return (
     <a
-      className="group theme-fixed relative flex h-full min-h-64 flex-col justify-between overflow-hidden rounded-[1.75rem] bg-brand p-5 text-on-brand shadow-lg shadow-brand/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:p-7"
+      className="group theme-fixed @container relative flex h-full min-h-64 overflow-hidden rounded-[1.75rem] bg-brand text-on-brand shadow-lg shadow-brand/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       href={href}
       rel="noopener noreferrer"
       target="_blank"
     >
-      <span aria-hidden className="pointer-events-none absolute -right-10 -bottom-16 font-serif text-[11rem] leading-none text-on-brand/10 italic transition-transform duration-700 group-hover:-translate-y-2 sm:text-[14rem]">
-        PCVP
-      </span>
-      <span className="relative">
-        <span className="text-[10px] font-bold tracking-[0.25em] uppercase sm:text-[11px]">Times e turmas</span>
-        <span className="mt-3 block text-xl leading-tight font-semibold sm:text-3xl">{title}</span>
-        <span className="mt-2 block text-xs text-on-brand/75 sm:text-sm">{description}</span>
-      </span>
-      <span className="relative mt-6 inline-flex w-fit items-center gap-2 rounded-xl bg-neutral-950 px-3.5 py-2.5 text-xs font-semibold text-white transition-transform group-hover:-translate-y-0.5 sm:text-sm">
-        <MessageCircle aria-hidden className="size-4" /> {cta}
+      <span className="relative flex w-full flex-col justify-between gap-4 p-4 sm:p-7 @xl:flex-row @xl:items-center @xl:gap-8">
+        <span aria-hidden className="pointer-events-none absolute -right-10 -bottom-16 font-serif text-[11rem] leading-none text-on-brand/10 italic transition-transform duration-700 group-hover:-translate-y-2 motion-reduce:transition-none sm:text-[14rem]">
+          PCVP
+        </span>
+        <span className="relative flex flex-col @xl:max-w-sm @xl:flex-1">
+          <span className="text-[10px] font-bold tracking-[0.25em] uppercase sm:text-[11px]">Times e turmas</span>
+          <span className="mt-3 block text-xl leading-tight font-semibold sm:text-3xl">{title}</span>
+          <span className="mt-2 block text-xs text-on-brand/75 sm:text-sm">{description}</span>
+          <span className="mt-5 hidden w-fit items-center gap-2 rounded-xl bg-neutral-950 px-3.5 py-2.5 text-sm font-semibold text-white transition-transform group-hover:-translate-y-0.5 @xl:inline-flex">
+            <MessageCircle aria-hidden className="size-4" /> {cta}
+          </span>
+        </span>
+        {images.length > 0 && (
+          // as peças ocupam só o espaço que sobra (posição absoluta): não esticam a linha da grade
+          <span aria-hidden className="relative -mx-2 block min-h-16 flex-1 @xl:-my-4 @xl:min-h-72 @xl:self-stretch">
+            <span className="absolute inset-0 flex items-center justify-center">
+              {images.slice(0, 3).map((src, i, all) => (
+                <span
+                  className={cn(
+                    "relative -mx-[5%] aspect-[4/5] h-[92%] max-h-80 max-w-[40%] drop-shadow-[0_14px_18px_rgb(0_0_0/0.28)] transition-transform duration-500 group-hover:-translate-y-1 motion-reduce:transition-none",
+                    all.length === 3 && i === 1 ? "z-10 -translate-y-[6%]" : "",
+                    all.length === 3 && i !== 1 && (i === 0 ? "-rotate-6" : "rotate-6"),
+                  )}
+                  key={src}
+                >
+                  <Image alt="" className="object-contain" fill sizes="(min-width: 1024px) 14vw, 20vw" src={src} />
+                </span>
+              ))}
+            </span>
+          </span>
+        )}
+        <span className="relative inline-flex w-fit items-center gap-2 rounded-xl bg-neutral-950 px-3.5 py-2.5 text-xs font-semibold text-white transition-transform group-hover:-translate-y-0.5 sm:text-sm @xl:hidden">
+          <MessageCircle aria-hidden className="size-4" /> {cta}
+        </span>
       </span>
     </a>
   );
