@@ -36,8 +36,8 @@ quando existirem:
 | Manga Média Oficial · Branca | `media-branca-frente.png`, `media-branca-diagonal.png`, `media-branca-costa.png` | no ar |
 | Manga Média Oficial · Preta | `media-preta-frente.png`, `media-preta-diagonal.png`, `media-preta-costa.png` | no ar |
 | Manga Média Oficial · Laranja | `media-laranja-frente.png`, `media-laranja-diagonal.png`, `media-laranja-costa.png` | no ar |
-| Short Feminino · Preto | `short-feminino-preto.png` (frente), `short-feminino-preto-diagonal.png`, `short-feminino-preto-costa.png` | no ar (só frente) |
-| Short Feminino · Laranja | `short-feminino-laranja.png` (frente), `short-feminino-laranja-diagonal.png`, `short-feminino-laranja-costa.png` | aguardando (placeholder) |
+| Short Feminino · Preto | `short-feminino-preto-frente.png`, `short-feminino-preto-diagonal.png`, `short-feminino-preto-costa.png` | no ar (3 ângulos) |
+| Short Feminino · Laranja | `short-feminino-laranja-frente.png`, `short-feminino-laranja-diagonal.png`, `short-feminino-laranja-costa.png` | no ar (3 ângulos) |
 
 Depois rode:
 

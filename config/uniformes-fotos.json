@@ -5,5 +5,6 @@
   "manga-media-oficial/branco": {"angles": ["frente", "diagonal", "costas"]},
   "manga-media-oficial/preto": {"angles": ["frente", "diagonal", "costas"]},
   "manga-media-oficial/laranja": {"angles": ["frente", "diagonal", "costas"]},
-  "short-feminino/preto": {"angles": ["frente"]}
+  "short-feminino/preto": {"angles": ["frente", "diagonal", "costas"]},
+  "short-feminino/laranja": {"angles": ["frente", "diagonal", "costas"]}
 }

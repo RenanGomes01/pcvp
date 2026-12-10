@@ -78,12 +78,12 @@ PIECES = {
         "costas": "nova-remessa/media-laranja-costa",
     },
     "short-feminino/preto": {
-        "frente": "nova-remessa/short-feminino-preto",
+        "frente": "nova-remessa/short-feminino-preto-frente",
         "diagonal": "nova-remessa/short-feminino-preto-diagonal",
         "costas": "nova-remessa/short-feminino-preto-costa",
     },
     "short-feminino/laranja": {
-        "frente": "nova-remessa/short-feminino-laranja",
+        "frente": "nova-remessa/short-feminino-laranja-frente",
         "diagonal": "nova-remessa/short-feminino-laranja-diagonal",
         "costas": "nova-remessa/short-feminino-laranja-costa",
     },

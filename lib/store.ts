@@ -15,15 +15,18 @@ const CAMPAIGN_EXTS = ["jpg", "jpeg", "png", "webp"];
 /**
  * Banners de campanha. A foto do atleta é detectada no build em
  * `public/uniformes/campanhas/<id>.<ext>`: basta salvar o arquivo e publicar.
- * Sem foto, o banner usa as fotos das peças (`fallback`).
+ * Sem foto, o banner usa o recorte do atleta (`cutout`), se houver, ou as
+ * fotos das peças (`fallback`).
  */
 export async function getStoreCampaigns(): Promise<Campaign[]> {
   const dir = join(process.cwd(), "public", "uniformes", "campanhas");
-  return campaigns.map(({ fallback, ...c }) => {
+  return campaigns.map(({ fallback, cutout, ...c }) => {
     const ext = CAMPAIGN_EXTS.find((e) => existsSync(join(dir, `${c.id}.${e}`)));
     return {
       ...c,
       image: ext ? `/uniformes/campanhas/${c.id}.${ext}` : null,
+      // recorte transparente do atleta: só entra se o arquivo existir
+      cutout: cutout && existsSync(join(dir, cutout.file)) ? { src: `/uniformes/campanhas/${cutout.file}`, alt: cutout.alt, label: cutout.label } : null,
       fallback: fallback.flatMap(([slug, color, angle = "frente"]) => {
         const v = products.find((p) => p.slug === slug)?.variants.find((x) => x.id === color);
         const a = v?.angles.find((x) => x.key === angle) ?? v?.angles[0];

@@ -208,7 +208,6 @@ export const products: Product[] = [
     gender: "feminino",
     description: "Comprimento curto, cós firme e tecido que não marca na areia.",
     badge: "Novo",
-    // laranja: entra com foto real quando raw-pecas/nova-remessa/short-feminino-laranja.png chegar
     colors: ["preto", "laranja"],
   }),
 ];
@@ -297,11 +296,21 @@ export type Campaign = {
   focus?: string;
   /** Resolvido por `lib/store.ts`: caminho da foto do atleta, ou `null`. */
   image: string | null;
+  /**
+   * Recorte do atleta com fundo transparente (PNG em `public/uniformes/campanhas/`),
+   * exibido sobre o fundo da marca no lugar das peças flutuantes. Resolvido por
+   * `lib/store.ts`: `null` se o arquivo não existir.
+   */
+  cutout?: { src: string; alt: string; label: string } | null;
 };
 
 /** Peça de um banner sem foto: produto, cor e ângulo (padrão: frente). */
 export type PieceRef = [product: string, color: ColorId, angle?: AngleKey];
-export type CampaignConfig = Omit<Campaign, "image" | "fallback"> & { fallback: PieceRef[] };
+export type CampaignConfig = Omit<Campaign, "image" | "fallback" | "cutout"> & {
+  fallback: PieceRef[];
+  /** Nome do PNG transparente em `public/uniformes/campanhas/`, com texto alternativo e etiqueta. */
+  cutout?: { file: string; alt: string; label: string };
+};
 const camisa = (slug: string, cor: ColorId, angulo?: AngleKey): PieceRef => [slug, cor, angulo];
 
 export const campaigns: CampaignConfig[] = [
@@ -310,12 +319,13 @@ export const campaigns: CampaignConfig[] = [
     eyebrow: "Coleção oficial",
     title: "Vista as cores da",
     accent: "areia",
-    description: "Camisas, regatas e shorts do PCVP com proteção UV e tecido de secagem rápida. Gire cada peça em 360° e peça pelo WhatsApp.",
-    cta: "Ver a camisa",
-    product: "manga-media-masculina",
-    fallback: [camisa("manga-media-masculina", "laranja"), camisa("short-masculino", "preto")],
-    imageAlt: "Atleta do PCVP com a camisa manga média laranja e o short preto",
+    description: "A regata oficial laranja e preta que o time usa nos torneios, com proteção UV e secagem rápida. Gire cada peça em 360° e peça pelo WhatsApp.",
+    cta: "Ver a regata",
+    product: "regata-masculina",
+    fallback: [camisa("regata-masculina", "laranja"), camisa("short-masculino", "preto")],
+    imageAlt: "Atleta do PCVP com a regata oficial laranja",
     focus: "50% 25%",
+    cutout: { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial · laranja e preta" },
   },
   {
     id: "masculino",
