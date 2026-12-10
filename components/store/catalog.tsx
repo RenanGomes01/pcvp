@@ -216,9 +216,11 @@ function ProductCard({ product, color, onOpen }: { product: Product; color?: str
               {GENDER_LABEL[product.gender]}
             </span>
           </span>
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-neutral-950/70 px-2 py-0.5 text-[10px] font-semibold text-neutral-200 ring-1 ring-white/10 backdrop-blur">
-            <Rotate3d aria-hidden className="size-3" /> 3D
-          </span>
+          {variant.angles.length > 1 && (
+            <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-neutral-950/70 px-2 py-0.5 text-[10px] font-semibold text-neutral-200 ring-1 ring-white/10 backdrop-blur">
+              <Rotate3d aria-hidden className="size-3" /> 3D
+            </span>
+          )}
           {variant.photo ? (
             <span className="absolute right-3 bottom-3 rounded-full bg-neutral-950/70 px-2 py-0.5 text-[10px] font-semibold text-brand ring-1 ring-brand/40 backdrop-blur">Foto real</span>
           ) : (

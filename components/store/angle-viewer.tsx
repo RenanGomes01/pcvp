@@ -79,7 +79,7 @@ export default function AngleViewer({
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <motion.div
-        aria-label={`${alt}: ${label}. Arraste ou use as setas para girar.`}
+        aria-label={n > 1 ? `${alt}: ${label}. Arraste ou use as setas para girar.` : alt}
         aria-roledescription="visualizador 360°"
         className={cn(
           "relative aspect-[4/5] w-full touch-pan-y overflow-hidden rounded-3xl bg-gradient-to-b from-white/[0.06] to-white/[0.02] ring-1 ring-white/10 outline-none select-none focus-visible:ring-2 focus-visible:ring-brand",
@@ -143,31 +143,31 @@ export default function AngleViewer({
             Prévia ilustrativa
           </span>
         )}
-        {/* posição no giro (+ detalhe) */}
-        <span aria-hidden className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5">
-          {angles.map((a, i) => (
-            <span className={cn("h-1.5 rounded-full transition-all duration-300", !showDetail && i === index ? "w-5 bg-brand" : "w-1.5 bg-white/25")} key={a.key} />
-          ))}
-          {detail && <span className={cn("ml-1 size-2 rounded-[3px] ring-1 transition-colors duration-300", showDetail ? "bg-brand ring-brand" : "ring-white/40")} />}
-        </span>
+        {/* posição no giro (+ detalhe); some com uma foto só */}
+        {(n > 1 || detail) && (
+          <span aria-hidden className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5">
+            {angles.map((a, i) => (
+              <span className={cn("h-1.5 rounded-full transition-all duration-300", !showDetail && i === index ? "w-5 bg-brand" : "w-1.5 bg-white/25")} key={a.key} />
+            ))}
+            {detail && <span className={cn("ml-1 size-2 rounded-[3px] ring-1 transition-colors duration-300", showDetail ? "bg-brand ring-brand" : "ring-white/40")} />}
+          </span>
+        )}
       </motion.div>
 
-      <div
-        aria-label="Ângulos"
-        className="flex flex-wrap gap-1.5"
-        role="group"
-      >
-        {angles.map((a, i) => (
-          <AngleButton active={!showDetail && i === index} key={a.key} onClick={() => go(i)}>
-            {SHORT[a.key] ?? a.label}
-          </AngleButton>
-        ))}
-        {detail && (
-          <AngleButton active={showDetail} onClick={() => setShowDetail(true)}>
-            <ZoomIn aria-hidden className="size-3.5" /> Detalhe
-          </AngleButton>
-        )}
-      </div>
+      {(n > 1 || detail) && (
+        <div aria-label="Ângulos" className="flex flex-wrap gap-1.5" role="group">
+          {angles.map((a, i) => (
+            <AngleButton active={!showDetail && i === index} key={a.key} onClick={() => go(i)}>
+              {SHORT[a.key] ?? a.label}
+            </AngleButton>
+          ))}
+          {detail && (
+            <AngleButton active={showDetail} onClick={() => setShowDetail(true)}>
+              <ZoomIn aria-hidden className="size-3.5" /> Detalhe
+            </AngleButton>
+          )}
+        </div>
+      )}
     </div>
   );
 }

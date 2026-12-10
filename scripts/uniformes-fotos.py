@@ -12,14 +12,19 @@ Para cada peça:
      salva PNG 1600×2000 (4:5) com paleta otimizada (libimagequant).
 O "detalhe" (close do peito) ocupa o quadro inteiro, sem margem.
 
+A "frente" é obrigatória; os outros ângulos são opcionais: o que existir em
+raw-pecas/ entra no giro, o que faltar fica de fora (peças que ainda não têm
+nem a frente aparecem como "aguardando" e mantêm o placeholder). Cada peça
+processada é registrada em config/uniformes-fotos.json (ângulos reais + detalhe)
+e os arquivos antigos da pasta (placeholders, ângulos que saíram) são apagados.
+
 Uso (só precisa de Pillow):
     python3 scripts/uniformes-fotos.py [--conferencia caminho.png]
 
-Saídas:
-  public/uniformes/manga-media-masculina/laranja/{frente,diagonal,lateral,costas,diagonal-2,detalhe}.png
-  public/uniformes/regata-masculina/laranja/{frente,diagonal,costas,diagonal-2,detalhe}.png
-  public/uniformes/short-masculino/preto/{frente,diagonal,costas}.png
+Saídas: public/uniformes/<peça>/<cor>/<ângulo>.png (ver PIECES).
 """
+
+import json
 
 import sys
 from pathlib import Path
@@ -33,7 +38,8 @@ OUT = ROOT / "public" / "uniformes"
 W, H = 1600, 2000
 MARGIN_W, MARGIN_H = 0.88, 0.88  # fração do quadro que a peça pode ocupar
 
-# pasta de saída → {ângulo: arquivo bruto}, na ordem do giro
+# pasta de saída → {ângulo: arquivo bruto em raw-pecas/}, na ordem do giro.
+# Ângulos: frente, diagonal, lateral, costas, diagonal-2 (+ detalhe, fora do giro).
 PIECES = {
     "manga-media-masculina/laranja": {
         "frente": "media-frente",
@@ -55,10 +61,35 @@ PIECES = {
         "diagonal": "short-diagonal",
         "costas": "short-costa",
     },
+    # nova remessa (raw-pecas/nova-remessa/)
+    "manga-media-oficial/branco": {
+        "frente": "nova-remessa/media-branca-frente",
+        "diagonal": "nova-remessa/media-branca-diagonal",
+        "costas": "nova-remessa/media-branca-costa",
+    },
+    "manga-media-oficial/preto": {
+        "frente": "nova-remessa/media-preta-frente",
+        "diagonal": "nova-remessa/media-preta-diagonal",
+        "costas": "nova-remessa/media-preta-costa",
+    },
+    "manga-media-oficial/laranja": {
+        "frente": "nova-remessa/media-laranja-frente",
+        "diagonal": "nova-remessa/media-laranja-diagonal",
+        "costas": "nova-remessa/media-laranja-costa",
+    },
+    "short-feminino/preto": {
+        "frente": "nova-remessa/short-feminino-preto",
+        "diagonal": "nova-remessa/short-feminino-preto-diagonal",
+        "costas": "nova-remessa/short-feminino-preto-costa",
+    },
+    "short-feminino/laranja": {
+        "frente": "nova-remessa/short-feminino-laranja",
+        "diagonal": "nova-remessa/short-feminino-laranja-diagonal",
+        "costas": "nova-remessa/short-feminino-laranja-costa",
+    },
 }
 
-# ângulos antigos que não existem mais nessas cores (fotos de teste anteriores)
-STALE = ("lado-dir", "lado-esq")
+MANIFEST = ROOT / "config" / "uniformes-fotos.json"
 
 
 def load(name: str) -> Image.Image:
@@ -81,8 +112,14 @@ def place(img: Image.Image, scale: float) -> Image.Image:
     return canvas
 
 
-def process(folder: str, angles: dict[str, str]) -> dict[str, Image.Image]:
-    imgs = {k: load(v) for k, v in angles.items()}
+def process(folder: str, angles: dict[str, str]) -> dict[str, Image.Image] | None:
+    present = {k: v for k, v in angles.items() if (RAW / f"{v}.png").exists()}
+    if "frente" not in present:
+        print(f"-- {folder}: aguardando {angles['frente']}.png (mantém o placeholder)")
+        return None
+    for k in angles.keys() - present.keys():
+        print(f"   {folder}: sem {angles[k]}.png, giro sem o ângulo '{k}'")
+    imgs = {k: load(v) for k, v in present.items()}
     spin = {k: v for k, v in imgs.items() if k != "detalhe"}
     # mesma altura final para todos os ângulos: a maior que cabe em todos
     target_h = min(min(H * MARGIN_H, W * MARGIN_W * im.height / im.width) for im in spin.values())
@@ -92,13 +129,25 @@ def process(folder: str, angles: dict[str, str]) -> dict[str, Image.Image]:
         out["detalhe"] = place(d, min(W / d.width, H / d.height))
     dest = OUT / folder
     dest.mkdir(parents=True, exist_ok=True)
+    for old in dest.iterdir():  # placeholders e ângulos que não existem mais
+        if old.suffix.lower() in (".png", ".jpg", ".jpeg") and old.stem not in out:
+            old.unlink()
     for k, im in out.items():
         p = dest / f"{k}.png"
         save_png(im, p)
         print(f"ok {p.relative_to(ROOT)}  {p.stat().st_size / 1e6:.2f} MB")
-    for k in STALE:
-        (dest / f"{k}.png").unlink(missing_ok=True)
+    register(folder, [k for k in out if k != "detalhe"], "detalhe" in out)
     return out
+
+
+def register(folder: str, spin: list[str], detail: bool):
+    """Registra a cor em config/uniformes-fotos.json (o site passa a usar as fotos reais)."""
+    manifest = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
+    entry: dict = {"angles": spin}
+    if detail:
+        entry["detail"] = True
+    manifest[folder] = entry
+    MANIFEST.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in manifest.items()) + "\n}\n")
 
 
 def save_png(im: Image.Image, path: Path):
@@ -159,6 +208,6 @@ def conferencia(results: dict[str, dict[str, Image.Image]], path: Path):
 
 
 if __name__ == "__main__":
-    results = {folder: process(folder, angles) for folder, angles in PIECES.items()}
+    results = {f: r for f, a in PIECES.items() if (r := process(f, a))}
     if "--conferencia" in sys.argv:
         conferencia(results, Path(sys.argv[sys.argv.index("--conferencia") + 1]))

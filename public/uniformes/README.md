@@ -14,7 +14,7 @@ Pastas brutas (fora do Git e do deploy, em `/raw-pecas/`):
 
 ```
 raw-pecas/                ← renders já processados (regata, manga média masc., short masc.)
-raw-pecas/nova-remessa/   ← NOVA REMESSA: imagens duplas e renders finais 2K do Flow
+raw-pecas/nova-remessa/   ← NOVA REMESSA: renders 2K do Flow (por ângulo) ou imagens duplas
 ```
 
 Quais peças/cores têm **foto real** (e em que ângulos) fica em
@@ -25,61 +25,49 @@ fora dele usam os placeholders ilustrativos (selo "Prévia" na vitrine).
 
 ## 1. Renders finais 2K do Flow (peças)
 
-### a) Nova remessa: frente e costas
+### a) Nova remessa (renders separados por ângulo — padrão atual)
 
-Coloque em **`raw-pecas/nova-remessa/`** com estes nomes (PNG com fundo
-transparente é o ideal: recorte limpo nos temas claro e escuro):
+Coloque os PNGs com fundo transparente em **`raw-pecas/nova-remessa/`** com estes
+nomes. Só a **frente** é obrigatória; `-diagonal` e `-costa` entram no giro
+quando existirem:
 
-| Peça / cor na loja | Imagem dupla (frente \| costas lado a lado) | **ou** renders finais separados |
+| Peça / cor na loja | Arquivos | Status |
 |---|---|---|
-| Manga Média Oficial · Branca | `media-branca-frente-costas.jpg` | `media-branca-frente.png` + `media-branca-costas.png` |
-| Manga Média Oficial · Preta | `media-preta-frente-costas.jpg` | `media-preta-frente.png` + `media-preta-costas.png` |
-| Manga Média Oficial · Laranja | `media-laranja-frente-costas.jpeg` | `media-laranja-frente.png` + `media-laranja-costas.png` |
-| Short Feminino · Laranja | `short-fem-laranja-frente-costas.jpeg` | `short-fem-laranja-frente.png` + `short-fem-laranja-costas.png` |
-| Short Feminino · Preto | `short-fem-preto-frente-costas.jpeg` | `short-fem-preto-frente.png` + `short-fem-preto-costas.png` |
+| Manga Média Oficial · Branca | `media-branca-frente.png`, `media-branca-diagonal.png`, `media-branca-costa.png` | no ar |
+| Manga Média Oficial · Preta | `media-preta-frente.png`, `media-preta-diagonal.png`, `media-preta-costa.png` | no ar |
+| Manga Média Oficial · Laranja | `media-laranja-frente.png`, `media-laranja-diagonal.png`, `media-laranja-costa.png` | no ar |
+| Short Feminino · Preto | `short-feminino-preto.png` (frente), `short-feminino-preto-diagonal.png`, `short-feminino-preto-costa.png` | no ar (só frente) |
+| Short Feminino · Laranja | `short-feminino-laranja.png` (frente), `short-feminino-laranja-diagonal.png`, `short-feminino-laranja-costa.png` | aguardando (placeholder) |
 
-Aceita `.png`, `.jpg` ou `.jpeg`. Se existirem os dois, os **renders separados
-têm prioridade** sobre a imagem dupla. Depois rode:
-
-```bash
-python3 scripts/uniformes-dividir.py --conferencia /tmp/conferencia-remessa.png
-```
-
-O script (só Pillow):
-1. divide a imagem dupla **exatamente ao meio** (esquerda = frente, direita = costas);
-2. recorta a sobra em volta da peça (pelo alfa ou pela cor do fundo);
-3. deixa frente e costas na **mesma escala**, centralizadas, em 1600×2000;
-4. salva em `public/uniformes/<peça>/<cor>/frente.png` e `costas.png`
-   (ou `.jpg` se a foto tiver fundo, que é mantido);
-5. apaga os placeholders daquela cor e registra a cor em `config/uniformes-fotos.json`.
-
-Peças que ainda não chegaram são só listadas como "aguardando". O mapeamento
-nome → pasta fica no dicionário `MAPA` do script.
-
-### b) Giro completo (mais ângulos + detalhe)
-
-Renders com fundo transparente e vários ângulos (como os da regata, manga média
-masculina e short masculino) vão direto em **`raw-pecas/`** e são padronizados por:
+Depois rode:
 
 ```bash
 python3 scripts/uniformes-fotos.py --conferencia /tmp/conferencia.png
 ```
 
-Edite o dicionário `PIECES` (pasta de saída → ângulo → arquivo bruto) e ajuste
-a entrada da cor em `config/uniformes-fotos.json`, ex.:
+O script (só Pillow, sem remoção de fundo) corta a sobra transparente, deixa os
+ângulos de cada peça na mesma altura e centralizados, salva 1600×2000 otimizado
+em `public/uniformes/<peça>/<cor>/`, apaga os placeholders dessa cor e registra os
+ângulos em `config/uniformes-fotos.json`. O mapeamento nome → pasta fica em `PIECES`.
 
-```json
-"manga-media-oficial/laranja": { "angles": ["frente", "diagonal", "lateral", "costas", "diagonal-2"], "detail": true }
-```
+**Imagem dupla** (frente | costas lado a lado, ex.: `short-fem-laranja-frente-costas.jpeg`):
+use `python3 scripts/uniformes-dividir.py`, que corta ao meio e publica frente e costas.
 
-Ângulos aceitos, na ordem do giro: `frente`, `diagonal`, `lateral`, `costas`,
-`diagonal-2`. `detail: true` usa `detalhe.png` (close do peito, botão "Detalhe").
+### b) Mais ângulos e detalhe
+
+Para acrescentar ângulos (`lateral`, `diagonal-2`) ou um close (`detalhe`, botão
+"Detalhe" na ficha), inclua o arquivo no dicionário `PIECES` do
+`scripts/uniformes-fotos.py` e rode o script de novo. Ordem do giro: `frente`,
+`diagonal`, `lateral`, `costas`, `diagonal-2`. Os renders da primeira remessa
+(regata, manga média masculina, short masculino) ficam direto em `raw-pecas/`.
 
 | Já no ar (fotos reais) | Giro | Detalhe |
 |---|---|---|
 | Manga Média Masculina · Laranja | frente, diagonal, lateral, costas, diagonal-2 | sim |
 | Regata Masculina · Laranja | frente, diagonal, costas, diagonal-2 | sim |
 | Short Masculino · Preto | frente, diagonal, costas | — |
+| Manga Média Oficial · Branca / Preta / Laranja | frente, diagonal, costas | — |
+| Short Feminino · Preto | frente | — |
 
 ---
 

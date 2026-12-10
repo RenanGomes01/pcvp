@@ -208,7 +208,8 @@ export const products: Product[] = [
     gender: "feminino",
     description: "Comprimento curto, cós firme e tecido que não marca na areia.",
     badge: "Novo",
-    colors: ["laranja", "preto"],
+    // laranja: entra com foto real quando raw-pecas/nova-remessa/short-feminino-laranja.png chegar
+    colors: ["preto", "laranja"],
   }),
 ];
 /* -------------------------------------------------------------------------- */
@@ -268,7 +269,7 @@ export type Collection = {
 };
 
 export const collections: Collection[] = [
-  { id: "manga-media", title: "Manga Média", description: "Proteção do sol em 4 opções", filter: { category: "manga-media" }, product: "manga-media-masculina" },
+  { id: "manga-media", title: "Manga Média", description: "Proteção do sol em 4 opções", filter: { category: "manga-media" }, product: "manga-media-oficial", color: "laranja" },
   { id: "regata", title: "Regatas", description: "Liberdade no ataque", filter: { category: "regata" }, product: "regata-masculina" },
   { id: "shorts", title: "Shorts", description: "Secagem rápida na areia", filter: { category: "short" }, product: "short-masculino" },
   { id: "feminino", title: "Feminino", description: "Modelagem feita para elas", filter: { gender: "feminino" }, product: "short-feminino" },
@@ -333,10 +334,10 @@ export const campaigns: CampaignConfig[] = [
     eyebrow: "Em quadra · Feminino",
     title: "Firme em cada",
     accent: "mergulho",
-    description: "Short feminino de cós firme, em laranja e preto.",
+    description: "Short feminino de cós firme e viés laranja.",
     cta: "Comprar o short",
     product: "short-feminino",
-    fallback: [camisa("short-feminino", "laranja"), camisa("short-feminino", "preto")],
+    fallback: [camisa("short-feminino", "preto"), camisa("short-feminino", "laranja")],
     imageAlt: "Atleta do PCVP com o short feminino",
     focus: "50% 30%",
   },

@@ -42,13 +42,12 @@ W, H = 1600, 2000
 MARGIN = 0.88  # fração do quadro que a peça pode ocupar
 BG_TOLERANCE = 28  # diferença (0–255) para considerar um pixel "fundo"
 
-# pasta de saída (<slug>/<cor>) → prefixo dos arquivos em raw-pecas/nova-remessa/
+# pasta de saída (<slug>/<cor>) → prefixo dos arquivos em raw-pecas/nova-remessa/.
+# Renders já separados por ângulo (ex.: media-branca-frente/diagonal/costa.png)
+# vão pelo scripts/uniformes-fotos.py; este script é só para imagens DUPLAS.
 MAPA = {
     "short-feminino/laranja": "short-fem-laranja",
     "short-feminino/preto": "short-fem-preto",
-    "manga-media-oficial/branco": "media-branca",
-    "manga-media-oficial/preto": "media-preta",
-    "manga-media-oficial/laranja": "media-laranja",
 }
 
 EXTS = (".png", ".jpg", ".jpeg", ".PNG", ".JPG", ".JPEG")
