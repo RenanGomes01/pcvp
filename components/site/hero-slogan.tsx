@@ -16,7 +16,8 @@ const LAYERS = [
 /**
  * Selo do slogan oficial do CT, todo em código, seguindo a arte oficial:
  * coelho do PCVP pequeno no canto superior esquerdo, apoiado na pincelada; faixa
- * preta inclinada com moldura laranja/amarelada de pincel seco e respingos; e o
+ * preta inclinada e ESCALONADA (curta em cima, larga embaixo, acompanhando as
+ * linhas) com moldura laranja/amarelada de pincel seco e respingos; e o
  * slogan em letra de pincel (Knewave): "DE SUOR E AREIA" branco em cima e
  * "LEVANTAMOS GIGANTES" laranja com contorno preto ocupando a faixa inteira.
  * Um contorno branco de adesivo envolve o conjunto (`.slogan-sticker`).
@@ -45,20 +46,25 @@ export default function HeroSlogan({ line1, line2 }: { line1: string; line2: str
         </filter>
       </svg>
 
-      <div className="slogan-sticker relative aspect-[1000/560] w-full">
+      {/*
+        Medidas em unidades de 1/1000 da largura, tiradas de `public/pcvp.png`:
+        selo 1000×525; pincelada 1000×360 começando em y=163; centro da linha 1
+        em (446, 283) e da linha 2 em (511, 368), ambas inclinadas −4° com a faixa.
+      */}
+      <div className="slogan-sticker relative aspect-[1000/525] w-full">
         {/* coelho pequeno, no canto superior esquerdo, com os pés atrás da faixa */}
-        <div aria-hidden className="slogan-hop absolute top-0 left-[3%] w-[30%]" style={delay(0.55)}>
+        <div aria-hidden className="slogan-hop absolute top-[4%] left-[3%] w-[30%]" style={delay(0.55)}>
           <PcvpRabbit className="w-full text-[#ff6a00]" />
         </div>
 
-        {/* pincelada: cada camada se revela da esquerda para a direita, com borda suave */}
-        <div aria-hidden className="absolute inset-x-0 top-[20%] aspect-[1000/440]">
+        {/* pincelada escalonada: cada camada se revela da esquerda para a direita, com borda suave */}
+        <div aria-hidden className="absolute inset-x-0 top-[31.05%] aspect-[1000/360]">
           {LAYERS.map((l) => (
             <div className="slogan-wipe absolute inset-0" key={l.src} style={delay(l.d)}>
               <Image alt="" className="object-fill" fetchPriority="high" fill loading="eager" sizes="(min-width: 54rem) 54rem, 100vw" src={l.src} />
             </div>
           ))}
-          <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 1000 440">
+          <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 1000 360">
             {dotsOrange.map(([x, y, r], i) => (
               <circle className="slogan-pop" cx={x} cy={y} fill="#ff6a00" key={`o${i}`} r={r} style={delay(0.7 + (i % 6) * 0.05)} />
             ))}
@@ -68,16 +74,16 @@ export default function HeroSlogan({ line1, line2 }: { line1: string; line2: str
           </svg>
         </div>
 
-        {/* slogan: mesma inclinação da faixa; linha de cima recuada, a de baixo ocupa a faixa toda */}
-        <h1 className="absolute top-[59.3%] left-[4%] flex w-[92cqw] -translate-y-1/2 -rotate-[4.3deg] flex-col items-start font-brush leading-[0.9] whitespace-nowrap uppercase">
+        {/* slogan: linha de cima no degrau curto da faixa, a de baixo (maior) na parte larga */}
+        <h1 className="font-brush leading-none whitespace-nowrap uppercase">
           <span
-            className="slogan-in ml-[13cqw] origin-left [transform:skewX(-6deg)_scaleX(0.92)] text-[6.5cqw] tracking-[0.05em] text-white [text-shadow:0.03em_0.04em_0_#0a0a0a]"
+            className="slogan-in absolute top-[53.9%] left-[44.6%] [transform:translate(-50%,-50%)_rotate(-4deg)_skewX(-6deg)] text-[7.6cqw] tracking-[0.02em] text-white [text-shadow:0.03em_0.04em_0_#0a0a0a]"
             style={delay(0.75)}
           >
             {line1}
-          </span>
+          </span>{" "}
           <span
-            className="slogan-in slogan-punch origin-left [transform:skewX(-6deg)_scaleX(0.92)] text-[9.3cqw] text-[#ff6a00] [paint-order:stroke_fill] [text-shadow:0.04em_0.06em_0_#0a0a0a] [-webkit-text-stroke:0.1em_#0a0a0a]"
+            className="slogan-in slogan-punch absolute top-[70.1%] left-[51.1%] [transform:translate(-50%,-50%)_rotate(-4deg)_skewX(-6deg)_scaleX(0.78)] text-[11.2cqw] text-[#ff6a00] [paint-order:stroke_fill] [text-shadow:0.04em_0.06em_0_#0a0a0a] [-webkit-text-stroke:0.1em_#0a0a0a]"
             style={delay(0.95)}
           >
             {line2}
