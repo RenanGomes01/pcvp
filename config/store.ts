@@ -104,7 +104,7 @@ export const storeConfig = {
   whatsapp: "5565999826809",
   /** "external": pedido por link. Futuro: "native" (carrinho + pagamento no site). */
   checkout: "external" as "external" | "native",
-  note: "Peças sem foto real aparecem como prévia ilustrativa. Produção sob encomenda: confirmamos valor, prazo e entrega pelo WhatsApp.",
+  note: "Todas as peças são produzidas sob encomenda. Valor, prazo e forma de entrega são confirmados pelo WhatsApp. Cores ainda sem fotografia aparecem como prévia ilustrativa.",
   /** Faixa de vantagens abaixo do banner. */
   perks: ["Proteção UV", "Secagem rápida", "Produção sob encomenda", "Pedido direto no WhatsApp", "Tamanhos PP ao GG", "Uniforme oficial PCVP"],
 };

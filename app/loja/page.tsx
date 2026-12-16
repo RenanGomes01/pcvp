@@ -6,10 +6,10 @@ import { getStoreCampaigns, getStoreCatalog, getUniformSwap } from "@/lib/store"
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Loja",
+  title: "Loja oficial: uniformes de vôlei de praia",
   description: storeConfig.description,
   alternates: { canonical: "/loja" },
-  openGraph: { url: "/loja", title: "Loja · PCVP Vôlei de Praia", description: storeConfig.description },
+  openGraph: { url: "/loja", title: "Loja oficial PCVP: uniformes de vôlei de praia", description: storeConfig.description },
 };
 
 export default async function StorePage() {

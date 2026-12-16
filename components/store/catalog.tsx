@@ -232,9 +232,7 @@ function ProductCard({ product, color, onOpen }: { product: Product; color?: str
               <Rotate3d aria-hidden className="size-3" /> 3D
             </span>
           )}
-          {variant.photo ? (
-            <span className="absolute right-3 bottom-3 rounded-full bg-neutral-950/70 px-2 py-0.5 text-[10px] font-semibold text-brand ring-1 ring-brand/40 backdrop-blur">Foto real</span>
-          ) : (
+          {!variant.photo && (
             <span className="absolute right-3 bottom-3 rounded-full bg-neutral-950/70 px-2 py-0.5 text-[10px] font-medium text-neutral-400 ring-1 ring-white/10 backdrop-blur">
               Prévia
             </span>
@@ -246,12 +244,16 @@ function ProductCard({ product, color, onOpen }: { product: Product; color?: str
         <span className="flex flex-1 flex-col gap-2 p-3.5 sm:p-5">
           <span className="text-[10px] font-semibold tracking-[0.2em] text-brand uppercase sm:text-[11px]">{CATEGORY_LABEL[product.category]}</span>
           <span className="text-sm leading-snug font-semibold text-white sm:text-base">{product.name}</span>
-          <span className="mt-auto flex items-center justify-between gap-2 pt-1">
-            <span className="flex -space-x-1">
+          <span className="mt-auto flex flex-col items-start gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
+            {/* cores lado a lado, sem sobreposição; contorno em rgb fixo (o tema claro inverte black/white) */}
+            <span className="flex shrink-0 items-center gap-1.5 py-0.5 pl-0.5">
               {product.variants.map((v) => (
                 <span
                   aria-hidden
-                  className={cn("size-4 rounded-full shadow-[0_0_0_1px_rgba(255,255,255,0.25)] ring-2 ring-neutral-900", v.id === variant.id && product.variants.length > 1 && "z-10 ring-brand")}
+                  className={cn(
+                    "size-3.5 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.25)] sm:size-4 dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)]",
+                    v.id === variant.id && product.variants.length > 1 && "outline-2 outline-offset-2 outline-brand",
+                  )}
                   key={v.id}
                   style={{ background: `linear-gradient(135deg, ${v.swatch} 0 62%, ${v.swatchAccent ?? v.swatch} 62% 100%)` }}
                   title={v.name}

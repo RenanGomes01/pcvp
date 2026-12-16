@@ -77,21 +77,6 @@ export default function StoreFront({ products, campaigns, swap = [] }: { product
 
       <Perks />
 
-      {swap.length > 0 && (
-        <section aria-label="Troque o uniforme" className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="linha-oficial">
-          <Reveal>
-            <UniformSwap
-              looks={swap}
-              onDetails={(p, color) => {
-                setOpenColor(color);
-                setOpen(p);
-              }}
-              products={products}
-            />
-          </Reveal>
-        </section>
-      )}
-
       <section aria-labelledby="colecoes-titulo" className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="colecoes">
         <SectionTitle
           eyebrow="Coleções"
@@ -112,9 +97,24 @@ export default function StoreFront({ products, campaigns, swap = [] }: { product
         </ul>
       </section>
 
+      {swap.length > 0 && (
+        <section aria-labelledby="linha-oficial-titulo" className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="linha-oficial">
+          <Reveal>
+            <UniformSwap
+              looks={swap}
+              onDetails={(p, color) => {
+                setOpenColor(color);
+                setOpen(p);
+              }}
+              products={products}
+            />
+          </Reveal>
+        </section>
+      )}
+
       <section className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="uniformes">
         <SectionTitle
-          description="Toque em uma peça para girar em 3D, ver os detalhes, escolher a cor e o tamanho."
+          description="Abra qualquer peça para vê-la em 360°, conferir os detalhes e escolher a cor e o tamanho."
           eyebrow="Uniformes oficiais"
           title={
             <>

@@ -156,6 +156,10 @@ export default function UniformSwap({
 
         {/* ------------------------ esquerda: informações ------------------------ */}
         <div className="lg:order-1">
+          {/* título fixo da seção para a hierarquia de headings; o nome da peça abaixo muda a cada troca */}
+          <h2 className="sr-only" id="linha-oficial-titulo">
+            Uniformes oficiais vestidos pelo atleta
+          </h2>
           <p aria-live="polite" className="sr-only">
             {look.title} {look.colorName} selecionada
           </p>
@@ -170,9 +174,9 @@ export default function UniformSwap({
               <p className="mb-3 text-xs font-medium tracking-[0.3em] text-brand uppercase">
                 {uniformSwap.eyebrow} · {look.line}
               </p>
-              <h2 className="text-4xl leading-[0.95] font-semibold tracking-tight text-white uppercase sm:text-5xl xl:text-6xl">
+              <h3 className="text-4xl leading-[0.95] font-semibold tracking-tight text-white uppercase sm:text-5xl xl:text-6xl">
                 {look.title}
-              </h2>
+              </h3>
               <p className="mt-3 flex items-center gap-2 text-sm font-medium text-neutral-300">
                 <Swatches colors={look.swatches} /> {look.colorName}
               </p>
