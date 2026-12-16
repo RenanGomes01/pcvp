@@ -326,6 +326,11 @@ export type Cutout = {
   z?: number;
   /** Largura ÷ altura do PNG (lido no build por `lib/store.ts`), para pedir a resolução certa. */
   ratio?: number;
+  /**
+   * Quadro com a largura inteira do PNG (sem cortar as laterais com `object-cover`),
+   * para poses com o braço aberto. Sem isso, o quadro é o padrão 29:50.
+   */
+  wide?: boolean;
 };
 export type CampaignConfig = Omit<Campaign, "image" | "fallback" | "cutouts"> & {
   fallback: PieceRef[];
@@ -358,7 +363,7 @@ export const campaigns: CampaignConfig[] = [
         x: -0.035,
         z: 2,
       },
-      { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial", shortLabel: "Regata", height: 1, x: 0.311, z: 1 },
+      { file: "felippe-regata.png", alt: "Atleta do PCVP vestindo a regata oficial laranja e preta", label: "Regata oficial", shortLabel: "Regata", height: 1, x: 0.2675, wide: true, z: 1 },
       { file: "alana-media-preta.png", alt: "Atleta do PCVP vestindo a camisa manga média preta", label: "Manga Média preta", shortLabel: "Manga Média", height: 0.8, x: 0.765, z: 2 },
     ],
   },
@@ -424,7 +429,7 @@ export type SwapLook = {
   colorName: string;
   /** Rótulo curto do seletor no celular. */
   short: string;
-  /** Amostras de cor do seletor. */
+  /** Amostras de cor do indicador: só as cores reais da peça (a 1ª é a principal). */
   swatches: string[];
   description: string;
 };
@@ -483,7 +488,7 @@ export const uniformSwap = {
       title: "Manga Média",
       colorName: "Preta",
       short: "Preta",
-      swatches: ["#161616", "#ff6600"],
+      swatches: ["#161616"],
       description: "Preta com detalhes laranja e o coelho em tom sobre tom. Modelagem de quadra que acompanha cada salto.",
     },
     {
@@ -495,7 +500,7 @@ export const uniformSwap = {
       title: "Manga Média",
       colorName: "Branca",
       short: "Branca",
-      swatches: ["#f4f4f2", "#ff6600"],
+      swatches: ["#f4f4f2"],
       description: "Branca com o traço laranja do coelho: a mais fresca sob o sol do meio-dia, com proteção UV.",
     },
   ] satisfies SwapLook[],

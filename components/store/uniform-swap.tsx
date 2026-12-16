@@ -227,7 +227,8 @@ function Swatches({ colors }: { colors: string[] }) {
   return (
     <span aria-hidden className="flex -space-x-1">
       {colors.map((c) => (
-        <span className="size-3 rounded-full ring-1 ring-black/20 dark:ring-white/25" key={c} style={{ background: c }} />
+        // contorno em rgb fixo: `black`/`white` são invertidos no tema claro e sumiriam na amostra branca
+        <span className="size-3 rounded-full ring-1 ring-[rgb(0_0_0/0.35)] dark:ring-[rgb(255_255_255/0.35)]" key={c} style={{ background: c }} />
       ))}
     </span>
   );

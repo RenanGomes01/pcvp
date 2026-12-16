@@ -335,13 +335,16 @@ function CampaignBanner({ campaign: c, size, tone = "texture", onShop }: { campa
   );
 }
 
-/** Proporção do quadro de cada atleta (largura ÷ altura). */
+/** Proporção padrão do quadro de cada atleta (largura ÷ altura). */
 const FRAME = 29 / 50;
+
+/** Proporção do quadro de um atleta: a do PNG inteiro com `wide` (pose de braço aberto), senão a padrão. */
+const frameOf = (c: Cutout) => (c.wide && c.ratio ? c.ratio : FRAME);
 
 /** Limites do grupo em unidades da altura do grupo: borda esquerda do quadro mais à esquerda e largura total. */
 function groupBounds(cutouts: Cutout[]) {
   const left = Math.min(...cutouts.map((c) => c.x));
-  const right = Math.max(...cutouts.map((c) => c.x + c.height * FRAME));
+  const right = Math.max(...cutouts.map((c) => c.x + c.height * frameOf(c)));
   return { left, width: right - left };
 }
 
@@ -354,8 +357,9 @@ function groupBounds(cutouts: Cutout[]) {
  * e a ampliaria (ex.: Felippe, 2400×1792 com o atleta no meio).
  */
 function cutoutSizes(c: Cutout, width: number) {
-  const cover = Math.max(1, (c.ratio ?? FRAME) / FRAME);
-  const share = (c.height * FRAME) / width;
+  const frame = frameOf(c);
+  const cover = Math.max(1, (c.ratio ?? frame) / frame);
+  const share = (c.height * frame) / width;
   const vw = (group: number) => `${Math.ceil(group * share * cover)}vw`;
   return `(min-width: 1024px) ${vw(52)}, ${vw(100)}`;
 }
@@ -399,14 +403,14 @@ function AthleteStage({ cutouts, className, priority }: { cutouts: Cutout[]; cla
           {cutouts.map((c) => {
             const front = (c.z ?? 1) === maxZ && cutouts.length > 1;
             // o da ponta direita encosta na borda do cartão no celular: a etiqueta dele alinha pelo lado de dentro
-            const rightmost = cutouts.length > 1 && c.x + c.height * FRAME === x0 + width;
+            const rightmost = cutouts.length > 1 && c.x + c.height * frameOf(c) === x0 + width;
             return (
               <motion.div
                 className="absolute bottom-0"
                 key={c.src}
                 style={{
                   left: `${(((c.x - x0) / width) * 100).toFixed(2)}%`,
-                  width: `${((c.height * FRAME * 100) / width).toFixed(2)}%`,
+                  width: `${((c.height * frameOf(c) * 100) / width).toFixed(2)}%`,
                   height: `${c.height * 100}%`,
                   zIndex: c.z ?? 1,
                   y: front ? yFront : yBack,
