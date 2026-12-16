@@ -2,7 +2,8 @@
 
 import Catalog, { matches } from "@/components/store/catalog";
 import ProductSheet from "@/components/store/product-sheet";
-import { collections, contactUrl, DEFAULT_FILTER, storeConfig, type Campaign, type Collection, type Cutout, type Product, type StoreFilter } from "@/config/store";
+import UniformSwap from "@/components/store/uniform-swap";
+import { collections, contactUrl, DEFAULT_FILTER, storeConfig, type Campaign, type Collection, type Cutout, type Product, type ResolvedSwapLook, type StoreFilter } from "@/config/store";
 import { cn } from "@/lib/utils";
 import { ArrowDownRight, ArrowUpRight, MessageCircle, Rotate3d, ShoppingBag, Sparkles } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
@@ -46,7 +47,7 @@ function SectionTitle({ eyebrow, title, description, action }: { eyebrow: string
  * atletas) e chamada final. Tudo compartilha o mesmo filtro e a mesma ficha
  * de produto (Visão 3D + compra pelo link externo).
  */
-export default function StoreFront({ products, campaigns }: { products: Product[]; campaigns: Campaign[] }) {
+export default function StoreFront({ products, campaigns, swap = [] }: { products: Product[]; campaigns: Campaign[]; swap?: ResolvedSwapLook[] }) {
   const reduced = useReducedMotion();
   const [filter, setFilter] = useState<StoreFilter>(DEFAULT_FILTER);
   const [open, setOpen] = useState<Product | null>(null);
@@ -75,6 +76,21 @@ export default function StoreFront({ products, campaigns }: { products: Product[
       )}
 
       <Perks />
+
+      {swap.length > 0 && (
+        <section aria-label="Troque o uniforme" className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="linha-oficial">
+          <Reveal>
+            <UniformSwap
+              looks={swap}
+              onDetails={(p, color) => {
+                setOpenColor(color);
+                setOpen(p);
+              }}
+              products={products}
+            />
+          </Reveal>
+        </section>
+      )}
 
       <section aria-labelledby="colecoes-titulo" className={`${wrap} scroll-mt-24 py-12 sm:py-16`} id="colecoes">
         <SectionTitle

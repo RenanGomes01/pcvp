@@ -1,6 +1,6 @@
 import { closeSync, existsSync, openSync, readSync } from "node:fs";
 import { join } from "node:path";
-import { campaigns, products, type Campaign, type Product } from "@/config/store";
+import { campaigns, products, uniformSwap, type Campaign, type Product, type ResolvedSwapLook } from "@/config/store";
 
 /**
  * Acesso ao catálogo da loja. Hoje lê `config/store.ts`; para migrar para o
@@ -49,5 +49,20 @@ export async function getStoreCampaigns(): Promise<Campaign[]> {
         return a ? [a.src] : [];
       }),
     };
+  });
+}
+
+/**
+ * Looks da vitrine de troca de uniforme. Só entram os PNGs que existem em
+ * `public/uniformes/troca-uniforme/`; a proporção de cada um é lida do arquivo
+ * para o palco ter o formato exato da foto (sem esticar) e o `sizes` pedir a
+ * largura certa ao otimizador de imagens.
+ */
+export async function getUniformSwap(): Promise<ResolvedSwapLook[]> {
+  const dir = join(process.cwd(), "public", "uniformes", "troca-uniforme");
+  return uniformSwap.looks.flatMap(({ file, ...look }) => {
+    const path = join(dir, file);
+    const ratio = existsSync(path) ? pngRatio(path) : undefined;
+    return ratio ? [{ ...look, src: `/uniformes/troca-uniforme/${file}`, ratio }] : [];
   });
 }

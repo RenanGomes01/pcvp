@@ -2,7 +2,7 @@ import Navbar, { ScreenFrame } from "@/components/site/navbar";
 import { Footer } from "@/components/site/sections";
 import StoreFront from "@/components/store/store-sections";
 import { storeConfig } from "@/config/store";
-import { getStoreCampaigns, getStoreCatalog } from "@/lib/store";
+import { getStoreCampaigns, getStoreCatalog, getUniformSwap } from "@/lib/store";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function StorePage() {
-  const [products, campaigns] = await Promise.all([getStoreCatalog(), getStoreCampaigns()]);
+  const [products, campaigns, swap] = await Promise.all([getStoreCatalog(), getStoreCampaigns(), getUniformSwap()]);
   return (
     <>
       <a
@@ -25,7 +25,7 @@ export default async function StorePage() {
       <ScreenFrame />
       <Navbar />
       <main className="flex-1" id="conteudo">
-        <StoreFront campaigns={campaigns} products={products} />
+        <StoreFront campaigns={campaigns} products={products} swap={swap} />
       </main>
       <Footer />
     </>

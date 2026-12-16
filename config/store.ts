@@ -399,3 +399,104 @@ export const campaigns: CampaignConfig[] = [
     focus: "50% 30%",
   },
 ];
+
+/* -------------------------------------------------------------------------- */
+/*                 vitrine interativa: troca de uniforme                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Um "look" da vitrine de troca: o mesmo atleta, na mesma pose e no mesmo
+ * enquadramento, vestindo uma peça. Os PNGs (sem fundo, todos com o mesmo
+ * tamanho e alinhados pixel a pixel) ficam em `public/uniformes/troca-uniforme/`.
+ * `product` + `color` ligam o look à peça do catálogo (WhatsApp e ficha 3D).
+ */
+export type SwapLook = {
+  id: string;
+  /** Arquivo em `public/uniformes/troca-uniforme/`. */
+  file: string;
+  product: string;
+  color: ColorId;
+  /** Linha da peça (etiqueta acima do título). */
+  line: string;
+  /** Título grande da vitrine. */
+  title: string;
+  /** Nome da cor como aparece na peça (ex.: "Laranja e Preta"). */
+  colorName: string;
+  /** Rótulo curto do seletor no celular. */
+  short: string;
+  /** Amostras de cor do seletor. */
+  swatches: string[];
+  description: string;
+};
+
+/** Look resolvido por `lib/store.ts`: caminho público e proporção (largura ÷ altura) do PNG. */
+export type ResolvedSwapLook = Omit<SwapLook, "file"> & { src: string; ratio: number };
+
+export const uniformSwap = {
+  eyebrow: "Linha oficial",
+  hint: "Troque o uniforme",
+  perks: ["Proteção UV", "Secagem rápida", "Modelagem de quadra"],
+  athleteAlt: "Felippe, atleta do PCVP,",
+  looks: [
+    {
+      id: "regata",
+      file: "felippe-regata.png",
+      product: "regata-masculina",
+      color: "laranja",
+      line: "Regata",
+      title: "Regata Oficial",
+      colorName: "Laranja e Preta",
+      short: "Regata",
+      swatches: ["#ff4d1f", "#141414"],
+      description: "Cava ampla para liberdade total no ataque e no bloqueio. Tecido leve com proteção UV e secagem rápida.",
+    },
+    {
+      id: "media-laranja-preta",
+      file: "media-laranja-preta.png",
+      product: "manga-media-masculina",
+      color: "laranja",
+      line: "Manga Média",
+      title: "Manga Média Oficial",
+      colorName: "Laranja e Preta",
+      short: "Oficial",
+      swatches: ["#ff3b1f", "#141414"],
+      description: "Raglan laranja e preta com manga até o meio do braço: protege do sol sem travar o movimento.",
+    },
+    {
+      id: "media-laranja",
+      file: "media-laranja.png",
+      product: "manga-media-oficial",
+      color: "laranja",
+      line: "Manga Média",
+      title: "Manga Média",
+      colorName: "Laranja",
+      short: "Laranja",
+      swatches: ["#ff7a1a"],
+      description: "O laranja do PCVP com o grafismo do coelho. Proteção UV e secagem rápida para treinos longos de sol.",
+    },
+    {
+      id: "media-preta",
+      file: "media-preta.png",
+      product: "manga-media-oficial",
+      color: "preto",
+      line: "Manga Média",
+      title: "Manga Média",
+      colorName: "Preta",
+      short: "Preta",
+      swatches: ["#161616", "#ff6600"],
+      description: "Preta com detalhes laranja e o coelho em tom sobre tom. Modelagem de quadra que acompanha cada salto.",
+    },
+    {
+      id: "media-branca",
+      file: "media-branca.png",
+      product: "manga-media-oficial",
+      color: "branco",
+      line: "Manga Média",
+      title: "Manga Média",
+      colorName: "Branca",
+      short: "Branca",
+      swatches: ["#f4f4f2", "#ff6600"],
+      description: "Branca com o traço laranja do coelho: a mais fresca sob o sol do meio-dia, com proteção UV.",
+    },
+  ] satisfies SwapLook[],
+};
