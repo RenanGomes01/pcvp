@@ -1,17 +1,19 @@
 "use client";
 
+import HeroSlogan from "@/components/site/hero-slogan";
 import { CtaButton } from "@/components/site/navbar";
 import TacticalBoard from "@/components/ui/tactical-board";
 import { siteConfig } from "@/config/site";
-import { motion, useScroll, useTransform } from "motion/react";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
 import { useRef } from "react";
 
 /** Mínimo de logos em cada metade do marquee: com poucos patrocinadores a lista se repete para cobrir telas largas sem buraco. */
 const MARQUEE_MIN_ITEMS = 8;
 
-const fadeUp = (delay: number) => ({
-  initial: { opacity: 0, y: 24 },
+/** Entrada suave; com movimento reduzido (`reduced`) o elemento já nasce no lugar. */
+const fadeUp = (delay: number, reduced: boolean | null) => ({
+  initial: reduced ? (false as const) : { opacity: 0, y: 24 },
   animate: { opacity: 1, y: 0 },
   transition: { duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] as const },
 });
@@ -19,11 +21,12 @@ const fadeUp = (delay: number) => ({
 /**
  * Hero dentro de um "frame" arredondado: textura abstrata laranja/amarela
  * (clara no tema claro, escura com brasas no escuro — ver `.hero-texture`),
- * título grande com a palavra de destaque em serifa itálica laranja, a prancheta
+ * slogan oficial pincelado com o coelho (`HeroSlogan`), a prancheta
  * tática animada flutuando abaixo e o marquee de patrocinadores no "chão" laranja.
  */
 export default function Hero() {
   const ref = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
   // parallax: fundo desce devagar, texto sobe, prancheta "levanta" e endireita
@@ -53,29 +56,19 @@ export default function Hero() {
         style={{ y: textY, opacity: textOpacity }}
       >
         <motion.span
-          {...fadeUp(0.2)}
-          className="mb-8 inline-flex items-center gap-2 rounded-full border border-neutral-900/10 bg-white/70 px-4 py-1.5 text-sm text-neutral-800 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/10 dark:text-neutral-100"
+          {...fadeUp(0.2, reduced)}
+          className="mb-5 inline-flex items-center gap-2 rounded-full border border-neutral-900/10 bg-white/70 px-4 py-1.5 text-sm text-neutral-800 shadow-sm backdrop-blur sm:mb-6 dark:border-white/10 dark:bg-white/10 dark:text-neutral-100"
         >
           {hero.badge} <span className="text-brand">✦</span>
         </motion.span>
 
-        <motion.h1
-          {...fadeUp(0.3)}
-          className="text-[clamp(2.6rem,8.5vw,6.5rem)] leading-[1.02] font-medium tracking-tight text-neutral-950 dark:text-white"
-        >
-          {hero.titleLine1}
-          <br />
-          {hero.titleLine2}{" "}
-          <span className="font-serif font-normal text-brand italic [text-shadow:0_1px_0_rgb(0_0_0/0.04)] dark:[text-shadow:0_0_40px_rgb(255_102_0/0.45)]">
-            {hero.titleAccent}
-          </span>
-        </motion.h1>
+        <HeroSlogan line1={hero.titleLine1} line2={hero.titleLine2} />
 
-        <motion.p {...fadeUp(0.45)} className="mt-6 max-w-xl text-base text-neutral-700 sm:text-lg dark:text-neutral-300">
+        <motion.p {...fadeUp(0.9, reduced)} className="mt-3 max-w-xl text-base text-neutral-700 sm:mt-4 sm:text-lg dark:text-neutral-300">
           {hero.subtitle}
         </motion.p>
 
-        <motion.div {...fadeUp(0.55)} className="mt-8">
+        <motion.div {...fadeUp(1, reduced)} className="mt-8">
           <CtaButton
             className="dark:bg-white dark:text-neutral-950"
             href={hero.cta.href}

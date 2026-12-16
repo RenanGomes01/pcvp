@@ -4,7 +4,7 @@ import ThemeToggle from "@/components/site/theme-toggle";
 import { ICON_VERSION } from "@/config/icons";
 import { siteConfig } from "@/config/site";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Bangers, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,6 +17,13 @@ const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
   style: ["normal", "italic"],
+});
+
+/** Letra pincelada do slogan "De suor e areia / Levantamos gigantes" (hero). */
+const bangers = Bangers({
+  variable: "--font-bangers",
+  subsets: ["latin"],
+  weight: "400",
 });
 
 const geistMono = Geist_Mono({
@@ -86,7 +93,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="pt-BR"
       // next-themes adiciona/remove a classe `dark` antes da hidratação
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full bg-shell antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} ${bangers.variable} h-full bg-shell antialiased`}
     >
       <body className="flex min-h-dvh w-full flex-col">
         <ThemeProvider>

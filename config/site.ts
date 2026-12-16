@@ -177,9 +177,9 @@ export const siteConfig = {
 
   hero: {
     badge: "Temporada 2026",
-    titleLine1: "O Topo da Areia",
-    titleLine2: "Ataque com",
-    titleAccent: "Confiança",
+    /** Slogan oficial do CT, desenhado em código sobre a pincelada (ver `HeroSlogan`). */
+    titleLine1: "De suor e areia",
+    titleLine2: "Levantamos gigantes",
     subtitle:
       "A plataforma moderna para atletas que querem acelerar o desenvolvimento técnico, tático e físico sem pular etapas.",
     cta: { label: "Ver Horários", href: "#horarios" },
