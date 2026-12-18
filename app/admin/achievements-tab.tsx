@@ -294,7 +294,7 @@ function AchievementForm({ editing, initial, all, options, onSubmit, onCancel, o
   };
 
   return (
-    <form className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-6" data-lenis-prevent="" onSubmit={submit}>
+    <form className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-6" onSubmit={submit}>
       {isMerge && (
         <div className="rounded-2xl bg-brand/10 p-3 text-sm ring-1 ring-brand/30">
           <p className="flex items-center gap-1.5 font-semibold text-white">

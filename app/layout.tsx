@@ -1,4 +1,3 @@
-import SmoothScroll from "@/components/site/smooth-scroll";
 import ThemeProvider from "@/components/site/theme-provider";
 import ThemeToggle from "@/components/site/theme-toggle";
 import { ICON_VERSION } from "@/config/icons";
@@ -90,6 +89,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
+      // rolagem nativa; o `scroll-behavior: smooth` do CSS só vale para âncoras (#secao), não para trocas de página
       lang="pt-BR"
       // next-themes adiciona/remove a classe `dark` antes da hidratação
       suppressHydrationWarning
@@ -97,7 +97,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-dvh w-full flex-col">
         <ThemeProvider>
-          <SmoothScroll>{children}</SmoothScroll>
+          {children}
           <ThemeToggle />
         </ThemeProvider>
       </body>

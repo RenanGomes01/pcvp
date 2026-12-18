@@ -121,6 +121,8 @@ export type InfoItem = {
   title: string;
   description: string;
   tag?: string;
+  /** `id` do card, para links diretos (ex.: "#modalidade-iniciacao" na faixa do topo). */
+  anchor?: string;
   /**
    * Termos da `description` que mostram uma foto ao passar o mouse
    * (HoverPreview). `text` precisa aparecer igual na descrição; `image` é o
@@ -180,23 +182,44 @@ export const siteConfig = {
     /** Slogan oficial do CT, desenhado em código sobre a pincelada (ver `HeroSlogan`). */
     titleLine1: "De suor e areia",
     titleLine2: "Levantamos gigantes",
-    subtitle:
-      "A plataforma moderna para atletas que querem acelerar o desenvolvimento técnico, tático e físico sem pular etapas.",
+    /** Linha de identificação logo abaixo do selo. */
+    tagline: "Centro de Treinamento de Vôlei de Praia · Cuiabá, MT",
     cta: { label: "Ver Horários", href: "#horarios" },
   },
 
-  /** Prancheta tática animada que flutua abaixo do título do hero. */
-  tactical: {
-    title: "Prancheta tática",
-    play: "Jogada 07 · Side-out na diagonal",
-    live: "Ao vivo",
-    legend: { home: "PCVP", away: "Adversário" },
-    steps: [
-      { label: "Saque", detail: "Flutuante em cima do passador" },
-      { label: "Recepção", detail: "Manchete alta perto da rede" },
-      { label: "Levantamento", detail: "Toque para o parceiro atacar" },
-      { label: "Ataque", detail: "Cortada na diagonal longa" },
-    ],
+  /**
+   * Faixa logo após a primeira tela: selo pequeno preso na coluna esquerda
+   * (desktop) e estes 3 blocos curtos passando na coluna direita.
+   */
+  intro: {
+    /** Título da faixa (só para leitores de tela e buscadores). */
+    title: "O PCVP em resumo",
+    about: {
+      eyebrow: "O CT",
+      lines: [
+        "Centro de Treinamento de Vôlei de Praia em Cuiabá (MT).",
+        "Da iniciação ao alto rendimento, com Paulo Coelho e Marisléa Coelho.",
+        "Atletas no pódio do Campeonato Brasileiro Interclubes (CBI), do Circuito Brasileiro (CBVP) e na Seleção Brasileira.",
+      ],
+    },
+    numbers: {
+      eyebrow: "Em números",
+      /** `highlight` = trecho de `text` que ganha destaque (precisa aparecer igual no texto). */
+      items: [
+        { text: "+30 anos no vôlei de praia", highlight: "+30 anos" },
+        { text: "Do Sub-15 ao adulto", highlight: "Sub-15 ao adulto" },
+        { text: "Campeão Mundial ISF Gymnasiade U18 2026", highlight: "Campeão Mundial" },
+        { text: "Treinos na AABB Cuiabá e no CT Bonifácia", highlight: "AABB Cuiabá e no CT Bonifácia" },
+      ],
+    },
+    paths: {
+      eyebrow: "Para você",
+      items: [
+        { question: "Quer começar?", label: "Iniciação e escolinha", href: "#modalidade-iniciacao" },
+        { question: "Quer competir?", label: "Alto rendimento", href: "#modalidade-alto-rendimento" },
+        { question: "Quer apoiar?", label: "Seja patrocinador", href: "#patrocinio" },
+      ],
+    },
   },
 
   /** Seção interativa: a logo desenhada em partículas (meio do site). */
@@ -900,6 +923,7 @@ export const siteConfig = {
     items: [
       {
         icon: "sprout",
+        anchor: "modalidade-iniciacao",
         title: "Iniciação e Base",
         tag: "Sub-15 ao Sub-21",
         description:
@@ -907,6 +931,7 @@ export const siteConfig = {
       },
       {
         icon: "trophy",
+        anchor: "modalidade-alto-rendimento",
         title: "Alto Rendimento e Adulto",
         tag: "Competição",
         description:

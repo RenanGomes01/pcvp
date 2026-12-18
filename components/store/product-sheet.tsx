@@ -19,7 +19,7 @@ import { useState } from "react";
  */
 export default function ProductSheet({ product, color, onClose }: { product: Product | null; color?: string; onClose: () => void }) {
   const open = product !== null;
-  const sheetProps = useSheetScrollLock(open);
+  const sheetProps = useSheetScrollLock();
   // mantém o conteúdo durante a animação de saída
   const [shown, setShown] = useState<Product | null>(product);
   if (product && product !== shown) setShown(product);

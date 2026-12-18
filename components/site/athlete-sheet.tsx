@@ -25,7 +25,7 @@ export default function AthleteSheet({
 
   // trava o scroll sem tocar no <html>/<body> no iPhone e, ao fechar, avisa a
   // moldura para o Safari reamostrar a cor da Ilha Dinâmica (ver o hook)
-  const sheetProps = useSheetScrollLock(open);
+  const sheetProps = useSheetScrollLock();
 
   return (
     <Sheet {...sheetProps} onOpenChange={onOpenChange} open={open}>
@@ -67,8 +67,8 @@ export default function AthleteSheet({
               </div>
             </SheetHeader>
 
-            {/* conteúdo rolável (data-lenis-prevent: o Lenis não intercepta o wheel aqui) */}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)]" data-lenis-prevent="">
+            {/* conteúdo rolável */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)]">
               {/* 1px a mais que a área: sempre rolável, então o overscroll-contain segura o gesto mesmo em perfis curtos */}
               <div className="min-h-[calc(100%+1px)]">
               {member.profile.quote && (

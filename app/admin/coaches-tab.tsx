@@ -129,7 +129,7 @@ function CoachForm({
   };
 
   return (
-    <form className={sheetFormCls} data-lenis-prevent="" onSubmit={submit}>
+    <form className={sheetFormCls} onSubmit={submit}>
       <ImagePathField onChange={(v) => set("image", v)} suggestions={suggestions} value={d.image} />
 
       <div className="grid gap-3 sm:grid-cols-2">

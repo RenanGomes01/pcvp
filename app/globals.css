@@ -505,6 +505,21 @@
 .slogan-punch {
   animation-name: slogan-punch;
 }
+/* âncoras (#secao) deslizam até a seção; a rolagem em si é a nativa do navegador */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+/* folga da navbar fixa ao pular para uma âncora (6rem = 96px); `scroll-mt-*` sobrescreve */
+:where([id]) {
+  scroll-margin-top: 6rem;
+}
+
+/* cópia "assinatura" do selo (faixa abaixo do hero): pronta, sem repetir a entrada */
+.slogan-static :is(.slogan-wipe, .slogan-pop, .slogan-hop, .slogan-in, .slogan-punch) {
+  animation: none;
+}
 @keyframes slogan-wipe {
   from {
     -webkit-mask-position: 100% 0;

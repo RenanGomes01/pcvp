@@ -901,7 +901,6 @@ export default function PassageGallery({
         "relative h-full min-h-[420px] w-full touch-pan-y overflow-hidden outline-none select-none focus-visible:ring-2 focus-visible:ring-white/40",
         className
       )}
-      data-lenis-prevent={wheel && interactive ? "" : undefined}
       ref={rootRef}
       role="region"
       style={{ background: backgroundColor, ...style }}

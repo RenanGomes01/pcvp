@@ -242,7 +242,7 @@ export function FormFooter({ error, saving, onCancel, submitLabel }: { error: st
   );
 }
 
-/** Classe do <form> dentro do EditSheet (rola sozinho, sem o Lenis interceptar). */
+/** Classe do <form> dentro do EditSheet (rola sozinho). */
 export const sheetFormCls = "flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 pb-6";
 
 /** Título de grupo dentro do formulário. */

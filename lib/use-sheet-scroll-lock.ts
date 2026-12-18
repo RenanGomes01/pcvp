@@ -1,7 +1,6 @@
 "use client";
 
-import { useLenis } from "lenis/react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 const TOUCH_QUERY = "(pointer: coarse)";
 
@@ -15,12 +14,10 @@ const isTouch = () => window.matchMedia(TOUCH_QUERY).matches;
 /**
  * Trava de scroll dos painéis laterais (atleta, treinador).
  *
- * Mouse/trackpad: pausa o Lenis e deixa o Base UI travar o scroll da página
- * (`modal: true`), como antes.
+ * Mouse/trackpad: o Base UI trava o scroll da página (`modal: true`).
  *
- * Toque (iPhone/iPad): NÃO mexe no <html> nem no <body>. O Lenis põe
- * `overflow: clip` no <html> ao parar, e o Base UI põe `overflow: hidden`
- * no <html>/<body>. No Safari do iOS, alternar o overflow do <html> pode
+ * Toque (iPhone/iPad): NÃO mexe no <html> nem no <body>. O Base UI põe
+ * `overflow: hidden` no <html>/<body>. No Safari do iOS, alternar o overflow do <html> pode
  * desalinhar elementos `position: fixed`.
  * Com `modal: "trap-focus"` o foco continua preso no painel,
  * e a página de trás não rola porque o painel ocupa a tela toda
@@ -50,16 +47,8 @@ function realignViewport() {
   });
 }
 
-export function useSheetScrollLock(open: boolean) {
-  const lenis = useLenis();
+export function useSheetScrollLock() {
   const touch = useSyncExternalStore(subscribe, isTouch, () => false);
-
-  useEffect(() => {
-    if (!lenis || touch) return;
-    if (open) lenis.stop();
-    else lenis.start();
-    return () => lenis.start();
-  }, [lenis, open, touch]);
 
   return {
     modal: touch ? ("trap-focus" as const) : true,

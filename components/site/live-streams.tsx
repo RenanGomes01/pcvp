@@ -102,7 +102,7 @@ export function StreamButton({
  */
 export function StreamPicker({ matches, onClose }: { matches: MatchView[] | null; onClose: () => void }) {
   const open = matches !== null && matches.length > 0;
-  const sheetProps = useSheetScrollLock(open);
+  const sheetProps = useSheetScrollLock();
   // mantém o conteúdo durante a animação de saída
   const [shown, setShown] = useState<MatchView[] | null>(matches);
   if (open && matches !== shown) setShown(matches);
