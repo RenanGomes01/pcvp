@@ -121,8 +121,6 @@ export type InfoItem = {
   title: string;
   description: string;
   tag?: string;
-  /** `id` do card, para links diretos (ex.: "#modalidade-iniciacao" na faixa do topo). */
-  anchor?: string;
   /**
    * Termos da `description` que mostram uma foto ao passar o mouse
    * (HoverPreview). `text` precisa aparecer igual na descrição; `image` é o
@@ -178,48 +176,18 @@ export const siteConfig = {
   },
 
   hero: {
-    badge: "Temporada 2026",
+    /**
+     * Foto real em tela cheia atrás do selo (horizontal; os rostos ficam entre
+     * 31% e 55% da altura e a areia livre embaixo recebe o selo e os botões).
+     */
+    photo: { src: "/gallery/time-pcvp.png", alt: "Atletas do Time PCVP reunidos na areia da AABB Cuiabá" },
     /** Slogan oficial do CT, desenhado em código sobre a pincelada (ver `HeroSlogan`). */
     titleLine1: "De suor e areia",
     titleLine2: "Levantamos gigantes",
     /** Linha de identificação logo abaixo do selo. */
     tagline: "Centro de Treinamento de Vôlei de Praia · Cuiabá, MT",
     cta: { label: "Ver Horários", href: "#horarios" },
-  },
-
-  /**
-   * Faixa logo após a primeira tela: selo pequeno preso na coluna esquerda
-   * (desktop) e estes 3 blocos curtos passando na coluna direita.
-   */
-  intro: {
-    /** Título da faixa (só para leitores de tela e buscadores). */
-    title: "O PCVP em resumo",
-    about: {
-      eyebrow: "O CT",
-      lines: [
-        "Centro de Treinamento de Vôlei de Praia em Cuiabá (MT).",
-        "Da iniciação ao alto rendimento, com Paulo Coelho e Marisléa Coelho.",
-        "Atletas no pódio do Campeonato Brasileiro Interclubes (CBI), do Circuito Brasileiro (CBVP) e na Seleção Brasileira.",
-      ],
-    },
-    numbers: {
-      eyebrow: "Em números",
-      /** `highlight` = trecho de `text` que ganha destaque (precisa aparecer igual no texto). */
-      items: [
-        { text: "+30 anos no vôlei de praia", highlight: "+30 anos" },
-        { text: "Do Sub-15 ao adulto", highlight: "Sub-15 ao adulto" },
-        { text: "Campeão Mundial ISF Gymnasiade U18 2026", highlight: "Campeão Mundial" },
-        { text: "Treinos na AABB Cuiabá e no CT Bonifácia", highlight: "AABB Cuiabá e no CT Bonifácia" },
-      ],
-    },
-    paths: {
-      eyebrow: "Para você",
-      items: [
-        { question: "Quer começar?", label: "Iniciação e escolinha", href: "#modalidade-iniciacao" },
-        { question: "Quer competir?", label: "Alto rendimento", href: "#modalidade-alto-rendimento" },
-        { question: "Quer apoiar?", label: "Seja patrocinador", href: "#patrocinio" },
-      ],
-    },
+    secondary: { label: "Conhecer o CT", href: "#sobre" },
   },
 
   /** Seção interativa: a logo desenhada em partículas (meio do site). */
@@ -923,7 +891,6 @@ export const siteConfig = {
     items: [
       {
         icon: "sprout",
-        anchor: "modalidade-iniciacao",
         title: "Iniciação e Base",
         tag: "Sub-15 ao Sub-21",
         description:
@@ -931,7 +898,6 @@ export const siteConfig = {
       },
       {
         icon: "trophy",
-        anchor: "modalidade-alto-rendimento",
         title: "Alto Rendimento e Adulto",
         tag: "Competição",
         description:

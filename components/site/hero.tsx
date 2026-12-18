@@ -3,8 +3,6 @@
 import HeroSlogan from "@/components/site/hero-slogan";
 import { CtaButton } from "@/components/site/navbar";
 import { siteConfig } from "@/config/site";
-import { cn } from "@/lib/utils";
-import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 
@@ -19,12 +17,17 @@ const fadeUp = (delay: number, reduced: boolean | null) => ({
 });
 
 /**
- * Primeira tela da home, dentro de um "frame" arredondado: textura abstrata
- * laranja/amarela (clara no tema claro, escura com brasas no escuro — ver
- * `.hero-texture`), o selo oficial pincelado com o coelho (`HeroSlogan`, com a
- * entrada laranja → preto → coelho → texto), a linha de identificação do CT, o
- * botão principal e o marquee de patrocinadores no "chão" laranja.
- * Sem efeitos presos à rolagem: a página rola de forma nativa.
+ * Primeira tela da home no padrão de clube: foto real do time em tela cheia,
+ * véu escuro/quente para o contraste (igual nos temas claro e escuro, por isso
+ * `theme-fixed`), o selo oficial com a entrada laranja → preto → coelho → texto
+ * sobre a areia (abaixo dos rostos), a linha de identificação, os botões e a
+ * faixa laranja de patrocinadores na base. Rolagem nativa, sem efeitos presos
+ * ao scroll.
+ *
+ * Enquadramento: no celular a foto ocupa os ~72% de cima (grupo quase inteiro)
+ * e se funde no escuro, onde ficam selo e botões. No desktop é limitada pela largura e `object-position`
+ * desce o corte para os rostos ficarem abaixo da navbar e a areia livre
+ * embaixo; em telas bem largas (≥ 2:1) o ponto sobe para não cortar cabeças.
  */
 export default function Hero() {
   const reduced = useReducedMotion();
@@ -32,135 +35,58 @@ export default function Hero() {
 
   return (
     <section
-      className="theme-fixed relative mr-[calc(0.375rem+env(safe-area-inset-right,0px))] ml-[calc(0.375rem+env(safe-area-inset-left,0px))] flex min-h-[calc(100svh-0.375rem)] flex-col overflow-hidden rounded-b-[1.75rem] sm:mr-[calc(0.5rem+env(safe-area-inset-right,0px))] sm:ml-[calc(0.5rem+env(safe-area-inset-left,0px))] sm:min-h-[calc(100svh-0.5rem)] sm:rounded-b-[2.5rem]"
+      className="theme-fixed relative mr-[calc(0.375rem+env(safe-area-inset-right,0px))] ml-[calc(0.375rem+env(safe-area-inset-left,0px))] flex min-h-[calc(100svh-0.375rem)] flex-col overflow-hidden rounded-b-[1.75rem] bg-[#0a0603] sm:mr-[calc(0.5rem+env(safe-area-inset-right,0px))] sm:ml-[calc(0.5rem+env(safe-area-inset-left,0px))] sm:min-h-[calc(100svh-0.5rem)] sm:rounded-b-[2.5rem]"
       id="inicio"
     >
-      <div aria-hidden className="absolute inset-0">
-        <div className="hero-texture absolute inset-0" />
-        <div className="hero-dither absolute inset-0" />
-      </div>
+      <div className="relative flex flex-1 flex-col">
+        {/* no celular a foto ocupa a parte de cima e se funde no escuro da base (selo e botões
+            ficam abaixo dos rostos em qualquer altura de tela); no desktop cobre a área toda */}
+        <div className="absolute inset-x-0 top-0 bottom-[28%] lg:bottom-0">
+          <Image
+            alt={hero.photo.alt}
+            className="object-cover object-[50%_72%] [@media(min-aspect-ratio:2/1)]:object-[50%_50%]"
+            fill
+            priority
+            quality={90}
+            // no celular a foto é limitada pela altura e fica mais larga que a tela (~1 × altura da tela)
+            sizes="(max-aspect-ratio: 1/1) 100vh, 100vw"
+            src={hero.photo.src}
+          />
+          {/* véu: escurece o topo (navbar) e a base (selo e botões), com um tom quente leve no meio */}
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_6_3/0.55)_0%,rgb(10_6_3/0.08)_22%,rgb(40_16_0/0.12)_48%,rgb(10_6_3/0.72)_74%,rgb(10_6_3)_100%)] lg:bg-[linear-gradient(180deg,rgb(10_6_3/0.55)_0%,rgb(10_6_3/0.08)_22%,rgb(40_16_0/0.12)_48%,rgb(10_6_3/0.72)_74%,rgb(10_6_3/0.92)_100%)]"
+          />
+        </div>
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pt-[calc(7.5rem+env(safe-area-inset-top,0px))] pb-12 text-center sm:pt-[calc(9rem+env(safe-area-inset-top,0px))] sm:pb-16">
-        <motion.span
-          {...fadeUp(0.2, reduced)}
-          className="mb-5 inline-flex items-center gap-2 rounded-full border border-neutral-900/10 bg-white/70 px-4 py-1.5 text-sm text-neutral-800 shadow-sm backdrop-blur sm:mb-6 dark:border-white/10 dark:bg-white/10 dark:text-neutral-100"
-        >
-          {hero.badge} <span className="text-brand">✦</span>
-        </motion.span>
+        <div className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-1 flex-col items-center justify-end px-5 pt-[calc(8rem+env(safe-area-inset-top,0px))] pb-8 text-center sm:px-8 sm:pb-12 lg:flex-row lg:items-end lg:justify-start lg:gap-12 lg:px-12 lg:pb-14 lg:text-left xl:px-16">
+          <div className="w-[min(88vw,24rem)] sm:w-[min(70vw,28rem)] lg:w-[min(32rem,36vw)] lg:shrink-0">
+            <HeroSlogan line1={hero.titleLine1} line2={hero.titleLine2} />
+          </div>
 
-        <HeroSlogan line1={hero.titleLine1} line2={hero.titleLine2} />
-
-        <motion.p
-          {...fadeUp(1.5, reduced)}
-          className="mt-4 max-w-xl text-sm font-medium tracking-[0.18em] text-balance text-neutral-800 uppercase sm:mt-6 sm:text-base lg:max-w-none lg:whitespace-nowrap dark:text-neutral-200"
-        >
-          {hero.tagline}
-        </motion.p>
-
-        <motion.div {...fadeUp(1.6, reduced)} className="mt-7 sm:mt-9">
-          <CtaButton className="dark:bg-white dark:text-neutral-950" href={hero.cta.href} label={hero.cta.label} variant="dark" />
-        </motion.div>
-      </div>
-
-      {/* chão laranja + marquee de patrocinadores */}
-      <div className="hero-ground relative z-10 pt-10 pb-10 sm:pt-14 sm:pb-14">
-        <SponsorsMarquee />
-      </div>
-    </section>
-  );
-}
-
-/**
- * Faixa logo após a primeira tela (Opção B, "selo fixo na coluna").
- * Desktop: o selo em tamanho menor fica preso (`position: sticky`) na coluna
- * esquerda como assinatura, enquanto os 3 blocos curtos passam na coluna
- * direita; quando os blocos acabam, o selo segue com a página. Rolagem nativa,
- * nada é segurado.
- * Celular: sem sticky e sem selo repetido (o do hero está logo acima); os
- * blocos vêm empilhados, com entrada suave. Movimento reduzido: tudo pronto.
- */
-export function HeroIntro() {
-  const reduced = useReducedMotion();
-  const { hero, intro } = siteConfig;
-  const reveal = (i: number) =>
-    reduced
-      ? {}
-      : {
-          initial: { opacity: 0, y: 24 },
-          whileInView: { opacity: 1, y: 0 },
-          viewport: { once: true, margin: "-12% 0px" },
-          transition: { duration: 0.7, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] as const },
-        };
-
-  return (
-    <section aria-labelledby="resumo-titulo" className="mx-auto w-full max-w-[1680px] scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24 lg:px-12 xl:px-16" id="resumo">
-      <h2 className="sr-only" id="resumo-titulo">
-        {intro.title}
-      </h2>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 xl:gap-24">
-        {/* assinatura: só no desktop, presa enquanto os blocos passam */}
-        <div className="hidden lg:block">
-          <div className="sticky top-[calc(50svh-9rem)]">
-            {/* theme-fixed: o texto branco do selo não pode ser invertido pelo tema claro */}
-            <HeroSlogan className="theme-fixed mx-0 w-full max-w-[30rem]" line1={hero.titleLine1} line2={hero.titleLine2} signature />
+          <div className="mt-5 flex flex-col items-center lg:mt-0 lg:mb-[4%] lg:items-start">
+            <motion.p
+              {...fadeUp(1.5, reduced)}
+              className="max-w-md text-sm font-medium tracking-[0.18em] text-balance text-white uppercase [text-shadow:0_1px_12px_rgb(0_0_0/0.6)] sm:text-base lg:max-w-sm"
+            >
+              {hero.tagline}
+            </motion.p>
+            <motion.div {...fadeUp(1.6, reduced)} className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+              <CtaButton href={hero.cta.href} label={hero.cta.label} />
+              <a
+                className="inline-flex h-11 items-center rounded-xl px-5 text-sm font-medium text-white ring-1 ring-white/45 backdrop-blur-sm transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:h-12"
+                href={hero.secondary.href}
+              >
+                {hero.secondary.label}
+              </a>
+            </motion.div>
           </div>
         </div>
+      </div>
 
-        <div className="flex flex-col gap-6 sm:gap-8 lg:gap-0">
-          {/* 1 · quem somos */}
-          <motion.article {...reveal(0)} className="lg:flex lg:min-h-[62svh] lg:flex-col lg:justify-center">
-            <h3 className="mb-5 text-xs font-medium tracking-[0.3em] text-brand uppercase">{intro.about.eyebrow}</h3>
-            <div className="space-y-4 text-2xl leading-snug font-semibold tracking-tight text-white sm:text-3xl xl:text-4xl">
-              {intro.about.lines.map((line, i) => (
-                <p className={cn(i > 0 && "text-neutral-400")} key={line}>
-                  {line}
-                </p>
-              ))}
-            </div>
-          </motion.article>
-
-          {/* 2 · em números */}
-          <motion.article {...reveal(1)} className="lg:flex lg:min-h-[62svh] lg:flex-col lg:justify-center">
-            <h3 className="mb-5 text-xs font-medium tracking-[0.3em] text-brand uppercase">{intro.numbers.eyebrow}</h3>
-            <ul className="grid gap-px overflow-hidden rounded-3xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-2">
-              {intro.numbers.items.map((item) => {
-                const [before, after] = item.text.split(item.highlight);
-                return (
-                  <li className="bg-neutral-950 p-6 text-lg leading-snug text-neutral-400 sm:p-8 sm:text-xl" key={item.text}>
-                    {before}
-                    <strong className="font-semibold text-white">{item.highlight}</strong>
-                    {after}
-                  </li>
-                );
-              })}
-            </ul>
-          </motion.article>
-
-          {/* 3 · por perfil de visitante */}
-          <motion.article {...reveal(2)} className="lg:flex lg:min-h-[62svh] lg:flex-col lg:justify-center">
-            <h3 className="mb-5 text-xs font-medium tracking-[0.3em] text-brand uppercase">{intro.paths.eyebrow}</h3>
-            <ul className="divide-y divide-white/10 border-y border-white/10">
-              {intro.paths.items.map((item) => (
-                <li key={item.href}>
-                  <a
-                    className="group flex items-center justify-between gap-4 py-5 focus-visible:outline-none sm:py-6"
-                    href={item.href}
-                  >
-                    <span>
-                      <span className="block text-sm text-neutral-400 sm:text-base">{item.question}</span>
-                      <span className="mt-1 block text-xl font-semibold tracking-tight text-white transition-colors group-hover:text-brand group-focus-visible:text-brand sm:text-2xl">
-                        {item.label}
-                      </span>
-                    </span>
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/5 text-white ring-1 ring-white/10 transition-colors group-hover:bg-brand group-hover:text-on-brand group-focus-visible:bg-brand group-focus-visible:text-on-brand">
-                      <ArrowRight aria-hidden className="size-5" />
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </motion.article>
-        </div>
+      {/* faixa laranja de patrocinadores na base da primeira tela */}
+      <div className="relative z-10 bg-brand py-5 sm:py-6">
+        <SponsorsMarquee />
       </div>
     </section>
   );

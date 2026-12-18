@@ -460,14 +460,6 @@
   opacity: 0.5;
 }
 
-/* faixa de patrocinadores sobre o laranja no pé do hero */
-.hero-ground {
-  background: linear-gradient(180deg, transparent 0%, oklch(0.68 0.2 45 / 0.6) 30%, oklch(0.63 0.21 42) 60%, oklch(0.55 0.19 38) 100%);
-}
-.dark .hero-ground {
-  background: linear-gradient(180deg, transparent 0%, oklch(0.5 0.17 42 / 0.55) 30%, oklch(0.45 0.16 40) 60%, oklch(0.32 0.11 38) 100%);
-}
-
 /* ---------------------------------------------------------------------- */
 /* Slogan do hero ("De suor e areia / Levantamos gigantes"): a pincelada   */
 /* se pinta na entrada (wipe esquerda→direita), respingos estouram, o      */
@@ -516,10 +508,6 @@
   scroll-margin-top: 6rem;
 }
 
-/* cópia "assinatura" do selo (faixa abaixo do hero): pronta, sem repetir a entrada */
-.slogan-static :is(.slogan-wipe, .slogan-pop, .slogan-hop, .slogan-in, .slogan-punch) {
-  animation: none;
-}
 @keyframes slogan-wipe {
   from {
     -webkit-mask-position: 100% 0;

@@ -1,6 +1,5 @@
 import PcvpRabbit from "@/components/site/pcvp-rabbit";
 import { dotsInk, dotsOrange } from "@/components/site/slogan-brush";
-import { cn } from "@/lib/utils";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
@@ -35,44 +34,24 @@ const LAYERS = [
  * (animações CSS de uma vez, sem repetir em hover/rolagem); com
  * `prefers-reduced-motion` as animações são desligadas e o selo já aparece pronto.
  */
-export default function HeroSlogan({
-  line1,
-  line2,
-  signature = false,
-  className,
-}: {
-  line1: string;
-  line2: string;
-  /**
-   * Versão "assinatura" (cópia menor na faixa abaixo do hero): já aparece pronta,
-   * sem animação, e é decorativa (o `h1` e o filtro de contorno ficam só no hero).
-   */
-  signature?: boolean;
-  className?: string;
-}) {
-  const Title = signature ? "p" : "h1";
+export default function HeroSlogan({ line1, line2 }: { line1: string; line2: string }) {
   return (
-    <div
-      aria-hidden={signature || undefined}
-      className={cn("slogan relative mx-auto w-[min(100%,54rem)] [container-type:inline-size]", signature && "slogan-static", className)}
-    >
+    <div className="slogan relative mx-auto w-[min(100%,54rem)] [container-type:inline-size]">
       {/* contorno de adesivo: dilata a silhueta com cantos redondos (blur + limiar) */}
-      {!signature && (
       <svg aria-hidden className="absolute h-0 w-0">
-          <filter colorInterpolationFilters="sRGB" id="slogan-sticker">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" />
-            <feComponentTransfer result="grow">
-              <feFuncA intercept="-0.4" slope="12" type="linear" />
-            </feComponentTransfer>
-            <feFlood floodColor="#ffffff" />
-            <feComposite in2="grow" operator="in" />
-            <feMerge>
-              <feMergeNode />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </svg>
-      )}
+        <filter colorInterpolationFilters="sRGB" id="slogan-sticker">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" />
+          <feComponentTransfer result="grow">
+            <feFuncA intercept="-0.4" slope="12" type="linear" />
+          </feComponentTransfer>
+          <feFlood floodColor="#ffffff" />
+          <feComposite in2="grow" operator="in" />
+          <feMerge>
+            <feMergeNode />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </svg>
 
       {/*
         Medidas em unidades de 1/1000 da largura, tiradas de `public/pcvp.png`:
@@ -103,7 +82,7 @@ export default function HeroSlogan({
         </div>
 
         {/* slogan: linha de cima no degrau curto da faixa, a de baixo (maior) na parte larga */}
-        <Title className="font-brush leading-none whitespace-nowrap uppercase">
+        <h1 className="font-brush leading-none whitespace-nowrap uppercase">
           <span
             className="slogan-in absolute top-[53.9%] left-[44.6%] [transform:translate(-50%,-50%)_rotate(-4deg)_skewX(-6deg)] text-[7.6cqw] tracking-[0.02em] text-white [text-shadow:0.03em_0.04em_0_#0a0a0a]"
             style={at(T.text, 0.35)}
@@ -116,7 +95,7 @@ export default function HeroSlogan({
           >
             {line2}
           </span>
-        </Title>
+        </h1>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import CoachesSection from "@/components/site/coaches-section";
 import CallToAction from "@/components/site/cta-section";
 import GallerySection from "@/components/site/gallery-section";
 import GuidesSection from "@/components/site/guides-section";
-import Hero, { HeroIntro } from "@/components/site/hero";
+import Hero from "@/components/site/hero";
 import { LiveToast } from "@/components/site/live-streams";
 import Navbar, { ScreenFrame } from "@/components/site/navbar";
 import PricingSection from "@/components/site/pricing-section";
@@ -36,7 +36,6 @@ export default function Home() {
       <Navbar />
       <main className="flex-1" id="conteudo">
         <Hero />
-        <HeroIntro />
         <Statement />
         <CoachesWithData />
         <Results />

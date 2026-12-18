@@ -196,11 +196,9 @@ export function Modalities() {
       </Reveal>
       <div className="grid gap-4 md:grid-cols-3">
         {modalities.items.map((item, i) => (
-          <div className="scroll-mt-28" id={item.anchor} key={item.title}>
-            <Reveal className="h-full" delay={i * 0.08}>
-              <InfoCard item={item} />
-            </Reveal>
-          </div>
+          <Reveal delay={i * 0.08} key={item.title}>
+            <InfoCard item={item} />
+          </Reveal>
         ))}
       </div>
     </section>
