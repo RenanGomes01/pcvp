@@ -318,10 +318,23 @@ export const siteConfig = {
           "O atleta Felippe Prudêncio (\"Lippe\") é Campeão Mundial na ISF Gymnasiade U18 – Brasil 2026, no Rio de Janeiro. Pela Seleção Brasileira, sagrou-se Campeão Sul-Americano Sub-18 e conquistou o 9º lugar no Campeonato Mundial Sub-18 em Doha, no Catar.",
         previews: [
           {
-            text: 'Felippe Prudêncio ("Lippe")',
+            text: "Campeão Mundial na ISF Gymnasiade U18 – Brasil 2026",
+            image: "/gallery/campeao-mundial.png",
+            alt: "Felippe Prudêncio comemorando o título mundial da ISF Gymnasiade U18, no Rio de Janeiro",
+            rotate: -5,
+          },
+          {
+            text: "Campeão Sul-Americano Sub-18",
             image: "/gallery/campeao-sudamericano.png",
             alt: "Felippe Prudêncio no pódio do Sul-Americano Sub-18",
-            rotate: -5,
+            rotate: 4,
+          },
+          {
+            text: "9º lugar no Campeonato Mundial Sub-18 em Doha, no Catar",
+            image: "/gallery/felipe-catar.png",
+            alt: "Felippe Prudêncio em quadra pelo Brasil no Mundial Sub-18 em Doha, no Catar",
+            rotate: -3,
+            width: 260,
           },
         ],
       },
@@ -329,13 +342,38 @@ export const siteConfig = {
         icon: "trophy",
         title: "Títulos Brasileiros e Estaduais",
         description:
-          "Murilo Santos Rocha e Felippe Prudêncio são Campeões Brasileiros e Campeões Gerais do Campeonato Brasileiro Interclubes (CBI) Sub-21 na Temporada 2026. No Circuito Brasileiro (CBVP) Sub-21, a dupla ficou em 3º lugar na 1ª etapa, em Saquarema (RJ), e na 2ª etapa, em Brasília, e foi campeã da 3ª etapa. Murilo também venceu a última etapa do ano e foi campeão de outra etapa ao lado de um atleta de fora do PCVP. No adulto, os dois foram campeões da 1ª, 2ª e 3ª etapas do Campeonato Mato-Grossense, somando-se aos títulos nacionais nas categorias Sub-17 e Sub-19.",
+          "Murilo Santos Rocha e Felippe Prudêncio são Campeões Brasileiros do CBI Sub-21 e Campeões Gerais do CBI Sub-21 na Temporada 2026. No Circuito Brasileiro (CBVP) Sub-21, a dupla ficou em 3º lugar na 1ª etapa, em Saquarema (RJ), e em 3º lugar na 2ª etapa, em Brasília, e foi campeã da 3ª etapa. Murilo também venceu a última etapa CBVP Sub-21 do ano e foi campeão de outra etapa jogando ao lado de um atleta de fora do PCVP. No adulto, os dois foram campeões da 1ª, 2ª e 3ª etapas do Estadual Mato-Grossense de Vôlei de Praia.",
         previews: [
           {
-            text: "Campeonato Brasileiro Interclubes (CBI) Sub-21",
+            text: "Campeões Brasileiros do CBI Sub-21",
+            image: "/gallery/campeao-sub21-cbi.png",
+            alt: "Murilo Santos Rocha e Felippe Prudêncio no lugar mais alto do pódio do Campeonato Brasileiro Interclubes Sub-21",
+            rotate: -4,
+          },
+          {
+            text: "Campeões Gerais do CBI Sub-21",
             image: "/gallery/campeao-sub21_cbi.png",
-            alt: "Campeões do CBI Sub-21 com a faixa do PCVP",
+            alt: "Atletas do PCVP com a faixa do time, campeões gerais do CBI Sub-21",
             rotate: 4,
+          },
+          {
+            text: "3º lugar na 1ª etapa, em Saquarema (RJ)",
+            image: "/gallery/terceiro-saquarema-murilo-felippe.png",
+            alt: "Murilo Santos Rocha e Felippe Prudêncio com a medalha de bronze da 1ª etapa CBVP Sub-21 em Saquarema",
+            rotate: -4,
+          },
+          {
+            text: "3º lugar na 2ª etapa, em Brasília",
+            image: "/gallery/terceiro-brasilia-murilo-felippe.png",
+            alt: "Murilo Santos Rocha e Felippe Prudêncio na 2ª etapa CBVP Sub-21 em Brasília",
+            rotate: 4,
+          },
+          {
+            text: "campeã da 3ª etapa",
+            image: "/gallery/campeao-sub21-murilo-felipe.png",
+            alt: "Murilo Santos Rocha e Felippe Prudêncio com as medalhas de ouro da 3ª etapa CBVP Sub-21",
+            rotate: -3,
+            width: 260,
           },
         ],
       },
