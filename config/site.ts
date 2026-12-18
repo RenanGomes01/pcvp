@@ -315,7 +315,7 @@ export const siteConfig = {
         icon: "globe",
         title: "Pódio Internacional e Mundial",
         description:
-          "O atleta Felippe Prudêncio (\"Lippe\") sagrou-se Campeão Sul-Americano Sub-18 pela Seleção Brasileira e conquistou o 9º lugar no Campeonato Mundial Sub-18 em Doha, no Catar.",
+          "O atleta Felippe Prudêncio (\"Lippe\") é Campeão Mundial na ISF Gymnasiade U18 – Brasil 2026, no Rio de Janeiro. Pela Seleção Brasileira, sagrou-se Campeão Sul-Americano Sub-18 e conquistou o 9º lugar no Campeonato Mundial Sub-18 em Doha, no Catar.",
         previews: [
           {
             text: 'Felippe Prudêncio ("Lippe")',
@@ -327,9 +327,9 @@ export const siteConfig = {
       },
       {
         icon: "trophy",
-        title: "Títulos Brasileiros na Base",
+        title: "Títulos Brasileiros e Estaduais",
         description:
-          "Murilo Santos Rocha e Felippe Prudêncio conquistaram o título geral do Campeonato Brasileiro Interclubes (CBI) Sub-21, somando-se a títulos nacionais nas categorias Sub-17, Sub-19 e etapas do Circuito Brasileiro Sub-21.",
+          "Murilo Santos Rocha e Felippe Prudêncio são Campeões Brasileiros e Campeões Gerais do Campeonato Brasileiro Interclubes (CBI) Sub-21 na Temporada 2026. No Circuito Brasileiro (CBVP) Sub-21, a dupla ficou em 3º lugar na 1ª etapa, em Saquarema (RJ), e na 2ª etapa, em Brasília, e foi campeã da 3ª etapa. Murilo também venceu a última etapa do ano e foi campeão de outra etapa ao lado de um atleta de fora do PCVP. No adulto, os dois foram campeões da 1ª, 2ª e 3ª etapas do Campeonato Mato-Grossense, somando-se aos títulos nacionais nas categorias Sub-17 e Sub-19.",
         previews: [
           {
             text: "Campeonato Brasileiro Interclubes (CBI) Sub-21",
