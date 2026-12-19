@@ -5,10 +5,20 @@ public/uniformes/
 ├── campanhas/                     ← fotos de ATLETAS vestindo os uniformes (banners)
 ├── manga-media-oficial/{branco,preto,laranja}/
 ├── manga-media-masculina/laranja/
-├── regata-masculina/laranja/
+├── regata-masculina/{laranja,laranja-modelo2,preto}/
+├── polos/{laranja,preto}/
+├── moletons/{laranja,preto}/
+├── manga-longa/{laranja,preto}/
+├── acessorios/pulseira/{branco,laranja,preto}/   ← ângulos frente + cima
 ├── short-masculino/preto/
 └── short-feminino/{laranja,preto}/
 ```
+
+> Não salve renders brutos direto aqui (5–9 MB cada): coloque-os em
+> `raw-pecas/` e rode o script abaixo, que gera as versões 1600×2000 otimizadas.
+> A remessa 3 (pulseira, regata laranja modelo 2 e preta, polos, moletons e
+> manga longa) está em `raw-pecas/remessa-3/`, com a mesma estrutura enviada;
+> para reprocessar só ela: `python3 scripts/uniformes-fotos.py --so polos moletons ...`.
 
 Pastas brutas (fora do Git e do deploy, em `/raw-pecas/`):
 

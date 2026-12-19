@@ -19,12 +19,13 @@ processada é registrada em config/uniformes-fotos.json (ângulos reais + detalh
 e os arquivos antigos da pasta (placeholders, ângulos que saíram) são apagados.
 
 Uso (só precisa de Pillow):
-    python3 scripts/uniformes-fotos.py [--conferencia caminho.png]
+    python3 scripts/uniformes-fotos.py [--conferencia caminho.png] [--so prefixo ...]
 
 Saídas: public/uniformes/<peça>/<cor>/<ângulo>.png (ver PIECES).
 """
 
 import json
+from itertools import takewhile
 
 import sys
 from pathlib import Path
@@ -39,7 +40,7 @@ W, H = 1600, 2000
 MARGIN_W, MARGIN_H = 0.88, 0.88  # fração do quadro que a peça pode ocupar
 
 # pasta de saída → {ângulo: arquivo bruto em raw-pecas/}, na ordem do giro.
-# Ângulos: frente, diagonal, lateral, costas, diagonal-2 (+ detalhe, fora do giro).
+# Ângulos: frente, diagonal, lateral, costas, diagonal-2, cima (+ detalhe, fora do giro).
 PIECES = {
     "manga-media-masculina/laranja": {
         "frente": "media-frente",
@@ -86,6 +87,75 @@ PIECES = {
         "frente": "nova-remessa/short-feminino-laranja-frente",
         "diagonal": "nova-remessa/short-feminino-laranja-diagonal",
         "costas": "nova-remessa/short-feminino-laranja-costa",
+    },
+    # remessa 3 (raw-pecas/remessa-3/, mesma estrutura de pastas enviada)
+    "regata-masculina/laranja-modelo2": {
+        "frente": "remessa-3/regata-masculina/laranja-modelo2/frente",
+        "diagonal": "remessa-3/regata-masculina/laranja-modelo2/diagonal",
+        "costas": "remessa-3/regata-masculina/laranja-modelo2/costa",
+        "diagonal-2": "remessa-3/regata-masculina/laranja-modelo2/diagonal2",
+        "detalhe": "remessa-3/regata-masculina/laranja-modelo2/close",
+    },
+    "regata-masculina/preto": {
+        "frente": "remessa-3/regata-masculina/preta/frente",
+        "diagonal": "remessa-3/regata-masculina/preta/diagonal",
+        "costas": "remessa-3/regata-masculina/preta/costa",
+        "diagonal-2": "remessa-3/regata-masculina/preta/diagonal2",
+        "detalhe": "remessa-3/regata-masculina/preta/close",
+    },
+    "polos/laranja": {
+        "frente": "remessa-3/polos/laranja/frente",
+        "diagonal": "remessa-3/polos/laranja/diagonal",
+        "costas": "remessa-3/polos/laranja/costa",
+        "diagonal-2": "remessa-3/polos/laranja/diagonal2",
+        "detalhe": "remessa-3/polos/laranja/close",
+    },
+    "polos/preto": {
+        "frente": "remessa-3/polos/preta/frente",
+        "diagonal": "remessa-3/polos/preta/diagonal",
+        "costas": "remessa-3/polos/preta/costa",
+        "diagonal-2": "remessa-3/polos/preta/diagonal2",
+        "detalhe": "remessa-3/polos/preta/close",
+    },
+    "moletons/laranja": {
+        "frente": "remessa-3/moletons/laranja/moleton-laranja-frente",
+        "diagonal": "remessa-3/moletons/laranja/diagonal",
+        "costas": "remessa-3/moletons/laranja/costa",
+        "diagonal-2": "remessa-3/moletons/laranja/moleton-laranja-diagonal2",
+        "detalhe": "remessa-3/moletons/laranja/moleton-laranja-frente-close",
+    },
+    "moletons/preto": {
+        "frente": "remessa-3/moletons/preta/frente",
+        "diagonal": "remessa-3/moletons/preta/diagonal",
+        "costas": "remessa-3/moletons/preta/costa",
+        "diagonal-2": "remessa-3/moletons/preta/diagonal2",
+        "detalhe": "remessa-3/moletons/preta/close",
+    },
+    "manga-longa/laranja": {
+        "frente": "remessa-3/manga-longa/laranja/frente",
+        "diagonal": "remessa-3/manga-longa/laranja/diagonal",
+        "costas": "remessa-3/manga-longa/laranja/costa",
+        "diagonal-2": "remessa-3/manga-longa/laranja/diagonal2",
+        "detalhe": "remessa-3/manga-longa/laranja/close",
+    },
+    "manga-longa/preto": {
+        "frente": "remessa-3/manga-longa/preta/frente",
+        "diagonal": "remessa-3/manga-longa/preta/diagonal",
+        "costas": "remessa-3/manga-longa/preta/costa",
+        "diagonal-2": "remessa-3/manga-longa/preta/diagonal2",
+        "detalhe": "remessa-3/manga-longa/preta/close",
+    },
+    "acessorios/pulseira/branco": {
+        "frente": "remessa-3/acessorios/pulseira/branca/frente",
+        "cima": "remessa-3/acessorios/pulseira/branca/cima",
+    },
+    "acessorios/pulseira/laranja": {
+        "frente": "remessa-3/acessorios/pulseira/laranja/frente",
+        "cima": "remessa-3/acessorios/pulseira/laranja/cima",
+    },
+    "acessorios/pulseira/preto": {
+        "frente": "remessa-3/acessorios/pulseira/preta/frente",
+        "cima": "remessa-3/acessorios/pulseira/preta/cima",
     },
 }
 
@@ -208,6 +278,9 @@ def conferencia(results: dict[str, dict[str, Image.Image]], path: Path):
 
 
 if __name__ == "__main__":
-    results = {f: r for f, a in PIECES.items() if (r := process(f, a))}
+    # --so prefixo: processa só as pastas que começam com o prefixo (ex.: --so polos)
+    so = list(takewhile(lambda x: not x.startswith("--"), sys.argv[sys.argv.index("--so") + 1 :])) if "--so" in sys.argv else []
+    pieces = {f: a for f, a in PIECES.items() if not so or any(f.startswith(x) for x in so)}
+    results = {f: r for f, a in pieces.items() if (r := process(f, a))}
     if "--conferencia" in sys.argv:
         conferencia(results, Path(sys.argv[sys.argv.index("--conferencia") + 1]))

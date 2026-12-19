@@ -59,7 +59,8 @@ export default function ProductSheet({ product, color, onClose }: { product: Pro
 
 function ProductBody({ product, initialColor }: { product: Product; initialColor?: string }) {
   const [variantId, setVariantId] = useState(product.variants.find((v) => v.id === initialColor)?.id ?? product.variants[0].id);
-  const [size, setSize] = useState<Size | null>(null);
+  // peça de tamanho único (ex.: pulseira) já vem com o tamanho escolhido
+  const [size, setSize] = useState<Size | null>(product.sizes.length === 1 ? product.sizes[0] : null);
   const [nudge, setNudge] = useState(0);
   const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   const href = size ? checkoutUrl([{ product, variant, size, quantity: 1 }]) : null;

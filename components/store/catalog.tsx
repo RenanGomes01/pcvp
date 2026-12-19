@@ -21,7 +21,7 @@ import type { ReactNode } from "react";
 export const matches = (p: Product, f: StoreFilter) =>
   (f.gender === "todos" || p.gender === f.gender || p.gender === "unissex") &&
   (f.category === "todas" || p.category === f.category) &&
-  (f.color === "todas" || p.variants.some((v) => v.id === f.color));
+  (f.color === "todas" || p.variants.some((v) => v.color === f.color));
 
 const isDefault = (f: StoreFilter) => f.gender === "todos" && f.category === "todas" && f.color === "todas";
 
@@ -50,7 +50,7 @@ export default function Catalog({
   const reduced = useReducedMotion();
   const list = products.filter((p) => matches(p, filter));
   const set = <K extends keyof StoreFilter>(k: K) => (v: StoreFilter[K]) => onFilter({ ...filter, [k]: v });
-  const colors = (Object.keys(COLORS) as ColorId[]).filter((c) => products.some((p) => p.variants.some((v) => v.id === c)));
+  const colors = (Object.keys(COLORS) as ColorId[]).filter((c) => products.some((p) => p.variants.some((v) => v.color === c)));
 
   return (
     <>
@@ -174,12 +174,16 @@ function ColorFilter({ colors, value, onChange }: { colors: ColorId[]; value: St
   );
 }
 
-/** Card com inclinação 3D, troca para as costas no hover e cobrinha laranja na borda. */
-function ProductCard({ product, color, onOpen }: { product: Product; color?: string; onOpen: (p: Product, color?: string) => void }) {
+/**
+ * Card com inclinação 3D, troca para as costas no hover e cobrinha laranja na
+ * borda. `color` = cor do filtro: o card mostra o 1º modelo dessa cor.
+ */
+function ProductCard({ product, color, onOpen }: { product: Product; color?: ColorId; onOpen: (p: Product, color?: string) => void }) {
   const tilt = useTilt(6);
-  const variant = product.variants.find((v) => v.id === color) ?? product.variants[0];
+  const variant = product.variants.find((v) => v.color === color) ?? product.variants[0];
   const front = variant.angles.find((a) => a.key === "frente") ?? variant.angles[0];
-  const back = variant.angles.find((a) => a.key === "costas");
+  // hover: costas (roupas) ou vista de cima (acessórios)
+  const back = variant.angles.find((a) => a.key === "costas") ?? variant.angles.find((a) => a.key === "cima");
 
   return (
     <motion.button

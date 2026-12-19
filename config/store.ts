@@ -10,7 +10,7 @@
  * Os dados são tipados e serializáveis (JSON puro) para migrar para o
  * Supabase/admin depois: `lib/store.ts` é o único lugar que lê este arquivo.
  *
- * Fotos: `public/uniformes/<slug>/<cor>/<ângulo>.png`. Quais cores têm foto
+ * Fotos: `public/uniformes/<pasta>/<cor>/<ângulo>.png` (pasta = `dir` da peça ou o slug). Quais cores têm foto
  * real (e em quais ângulos) fica em `config/uniformes-fotos.json`, atualizado
  * pelos scripts `scripts/uniformes-fotos.py` e `scripts/uniformes-dividir.py`.
  * Campanhas (fotos de atletas): `public/uniformes/campanhas/<id>.jpg`.
@@ -19,19 +19,23 @@
 
 import fotosReais from "./uniformes-fotos.json";
 
-export type Category = "regata" | "manga-media" | "short";
+export type Category = "regata" | "manga-media" | "manga-longa" | "polo" | "moletom" | "short" | "acessorio";
 export type Gender = "masculino" | "feminino" | "unissex";
-export type Size = "PP" | "P" | "M" | "G" | "GG";
+export type Size = "PP" | "P" | "M" | "G" | "GG" | "Único";
 /**
  * Ângulos do giro. Fotos reais: frente → diagonal → lateral → costas →
- * diagonal-2. Placeholders ilustrativos: frente → lado-dir → costas → lado-esq.
+ * diagonal-2 (acessórios: frente → cima). Placeholders ilustrativos: frente →
+ * lado-dir → costas → lado-esq.
  */
-export type AngleKey = "frente" | "diagonal" | "lateral" | "costas" | "diagonal-2" | "lado-dir" | "lado-esq";
+export type AngleKey = "frente" | "diagonal" | "lateral" | "costas" | "diagonal-2" | "cima" | "lado-dir" | "lado-esq";
 
 export type ProductAngle = { key: AngleKey; label: string; src: string };
 
 export type ProductVariant = {
+  /** Subpasta das fotos (ex.: "laranja", "laranja-modelo2"). */
   id: string;
+  /** Cor do filtro da vitrine: dois modelos laranja entram no mesmo filtro "Laranja". */
+  color: ColorId;
   /** Nome exibido e enviado no pedido (ex.: "Laranja oficial"). */
   name: string;
   /** Cor da bolinha do seletor (CSS). `swatchAccent` = detalhe/viés. */
@@ -78,7 +82,11 @@ export const SIZES: Size[] = ["PP", "P", "M", "G", "GG"];
 export const CATEGORY_LABEL: Record<Category, string> = {
   regata: "Regata",
   "manga-media": "Manga Média",
+  "manga-longa": "Manga Longa",
+  polo: "Polo",
+  moletom: "Moletom",
   short: "Short",
+  acessorio: "Acessórios",
 };
 
 export const GENDER_LABEL: Record<Gender, string> = { masculino: "Masculino", feminino: "Feminino", unissex: "Unissex" };
@@ -89,6 +97,7 @@ export const ANGLE_LABEL: Record<AngleKey, string> = {
   lateral: "Lateral",
   costas: "Costas",
   "diagonal-2": "Diagonal 2",
+  cima: "Vista de cima",
   "lado-dir": "Lado direito",
   "lado-esq": "Lado esquerdo",
 };
@@ -129,15 +138,24 @@ export const COLOR_LABEL: Record<ColorId, string> = { laranja: "Laranja", preto:
 export type PhotoSet = { angles: AngleKey[]; detail?: boolean; ext?: "png" | "jpg" };
 const PHOTOS = fotosReais as Record<string, PhotoSet>;
 
+/**
+ * Modelo extra numa cor que a peça já tem (ex.: segunda regata laranja): pasta
+ * própria, nome e bolinha próprios, mas entra no filtro da cor `color`.
+ */
+export type VariantSpec = { id: string; color: ColorId; name: string; swatch?: string; swatchAccent?: string };
+
 /** Sem foto real em `uniformes-fotos.json`, a cor usa os 4 placeholders ilustrativos. */
-function variant(slug: string, color: ColorId, inStock = true): ProductVariant {
-  const base = `/uniformes/${slug}/${color}`;
-  const photos = PHOTOS[`${slug}/${color}`];
+function variant(dir: string, spec: ColorId | VariantSpec, inStock = true): ProductVariant {
+  const { id, color, ...look } = typeof spec === "string" ? { id: spec, color: spec } : spec;
+  const base = `/uniformes/${dir}/${id}`;
+  const photos = PHOTOS[`${dir}/${id}`];
   const ext = photos?.ext ?? "png";
   const keys = photos?.angles ?? ANGLE_ORDER;
   return {
-    id: color,
+    id,
+    color,
     ...COLORS[color],
+    ...look,
     angles: keys.map((key) => ({ key, label: ANGLE_LABEL[key], src: `${base}/${key}.${photos ? ext : "png"}` })),
     detail: photos?.detail ? `${base}/detalhe.${ext}` : undefined,
     photo: Boolean(photos),
@@ -147,15 +165,17 @@ function variant(slug: string, color: ColorId, inStock = true): ProductVariant {
 
 function product(
   p: Omit<Product, "id" | "angles" | "variants" | "sizes" | "inStock" | "externalBuyUrl"> & {
-    colors: ColorId[];
-    /** Cores esgotadas no momento. */
-    soldOut?: ColorId[];
+    colors: (ColorId | VariantSpec)[];
+    /** Pasta das fotos em `public/uniformes/` (padrão: o slug). */
+    dir?: string;
+    /** Cores esgotadas no momento (id da variante). */
+    soldOut?: string[];
     sizes?: Size[];
     externalBuyUrl?: string;
   },
 ): Product {
-  const { colors, soldOut = [], sizes = SIZES, externalBuyUrl = WHATSAPP_ORDER_URL, ...rest } = p;
-  const variants = colors.map((c) => variant(p.slug, c, !soldOut.includes(c)));
+  const { colors, dir = p.slug, soldOut = [], sizes = SIZES, externalBuyUrl = WHATSAPP_ORDER_URL, ...rest } = p;
+  const variants = colors.map((c) => variant(dir, c, !soldOut.includes(typeof c === "string" ? c : c.id)));
   return {
     id: p.slug,
     ...rest,
@@ -168,6 +188,17 @@ function product(
 }
 
 export const products: Product[] = [
+  product({
+    slug: "pulseira",
+    dir: "acessorios/pulseira",
+    name: "Pulseira Oficial PCVP",
+    category: "acessorio",
+    gender: "unissex",
+    description: "Lançamento: a pulseira do PCVP com o lema “De suor e areia, levantamos gigantes”. Em branco, laranja ou preto, tamanho único.",
+    badge: "Lançamento",
+    sizes: ["Único"],
+    colors: ["laranja", "preto", "branco"],
+  }),
   product({
     slug: "manga-media-oficial",
     name: "Camisa Manga Média Oficial",
@@ -190,8 +221,40 @@ export const products: Product[] = [
     name: "Camisa Regata Masculina",
     category: "regata",
     gender: "masculino",
-    description: "Cava ampla para liberdade total no ataque e no bloqueio. Tecido leve com proteção UV.",
-    colors: ["laranja"],
+    description: "Cava ampla para liberdade total no ataque e no bloqueio. Tecido leve com proteção UV, em três modelos.",
+    colors: [
+      "laranja",
+      // segundo modelo laranja (estampa camuflada): bolinha com o detalhe em laranja escuro para diferenciar do oficial
+      { id: "laranja-modelo2", color: "laranja", name: "Laranja camuflada (modelo 2)", swatch: "#ff6a13", swatchAccent: "#a8390a" },
+      "preto",
+    ],
+  }),
+  product({
+    slug: "polos",
+    name: "Camisa Polo Oficial",
+    category: "polo",
+    gender: "unissex",
+    description: "Polo com estampa camuflada do PCVP, gola e punhos com friso: para torneios, viagens e o dia a dia do time.",
+    badge: "Novo",
+    colors: ["laranja", "preto"],
+  }),
+  product({
+    slug: "moletons",
+    name: "Moletom com Capuz",
+    category: "moletom",
+    gender: "unissex",
+    description: "Moletom com capuz e estampa camuflada do PCVP, para o fim de tarde na areia e as viagens de torneio.",
+    badge: "Novo",
+    colors: ["laranja", "preto"],
+  }),
+  product({
+    slug: "manga-longa",
+    name: "Camisa Manga Longa",
+    category: "manga-longa",
+    gender: "unissex",
+    description: "Recortes laterais em laranja e preto e manga até o punho: o braço todo coberto nos treinos de sol forte.",
+    badge: "Novo",
+    colors: ["laranja", "preto"],
   }),
   product({
     slug: "short-masculino",
@@ -264,12 +327,17 @@ export type Collection = {
   description: string;
   filter: Partial<StoreFilter>;
   product: string;
-  color?: ColorId;
+  /** Id da variante cuja frente ilustra o card (padrão: a 1ª). */
+  color?: string;
 };
 
 export const collections: Collection[] = [
+  { id: "pulseira", title: "Pulseira", description: "Lançamento em 3 cores", filter: { category: "acessorio" }, product: "pulseira" },
   { id: "manga-media", title: "Manga Média", description: "Proteção do sol em 4 opções", filter: { category: "manga-media" }, product: "manga-media-oficial", color: "laranja" },
-  { id: "regata", title: "Regatas", description: "Liberdade no ataque", filter: { category: "regata" }, product: "regata-masculina" },
+  { id: "regata", title: "Regatas", description: "Liberdade no ataque", filter: { category: "regata" }, product: "regata-masculina", color: "laranja-modelo2" },
+  { id: "polo", title: "Polos", description: "Do torneio à viagem", filter: { category: "polo" }, product: "polos" },
+  { id: "moletom", title: "Moletons", description: "Capuz para o fim de tarde", filter: { category: "moletom" }, product: "moletons" },
+  { id: "manga-longa", title: "Manga Longa", description: "O braço todo protegido", filter: { category: "manga-longa" }, product: "manga-longa" },
   { id: "shorts", title: "Shorts", description: "Secagem rápida na areia", filter: { category: "short" }, product: "short-masculino" },
   { id: "feminino", title: "Feminino", description: "Modelagem feita para elas", filter: { gender: "feminino" }, product: "short-feminino" },
 ];

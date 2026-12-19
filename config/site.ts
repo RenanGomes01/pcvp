@@ -258,6 +258,7 @@ export const siteConfig = {
     { name: "Projeto Olimpus MT · Bolsa Atleta", logo: "/patrocinio/bolsa-atleta.png", width: 574, height: 155 },
     { name: "Federação Mato-Grossense de Voleibol (FMTV)", logo: "/patrocinio/fmtv.png", width: 1124, height: 180 },
     { name: "SECEL · Governo de Mato Grosso", logo: "/patrocinio/secel.png", width: 667, height: 180 },
+    { name: "FATO Educacional", logo: "/patrocinio/fato.png", width: 623, height: 180 },
   ],
 
   /** "Sobre nós": logo abaixo da faixa de patrocinadores. */

@@ -6,5 +6,16 @@
   "manga-media-oficial/preto": {"angles": ["frente", "diagonal", "costas"]},
   "manga-media-oficial/laranja": {"angles": ["frente", "diagonal", "costas"]},
   "short-feminino/preto": {"angles": ["frente", "diagonal", "costas"]},
-  "short-feminino/laranja": {"angles": ["frente", "diagonal", "costas"]}
+  "short-feminino/laranja": {"angles": ["frente", "diagonal", "costas"]},
+  "regata-masculina/laranja-modelo2": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "regata-masculina/preto": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "polos/laranja": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "polos/preto": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "moletons/laranja": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "moletons/preto": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "manga-longa/laranja": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "manga-longa/preto": {"angles": ["frente", "diagonal", "costas", "diagonal-2"], "detail": true},
+  "acessorios/pulseira/branco": {"angles": ["frente", "cima"]},
+  "acessorios/pulseira/laranja": {"angles": ["frente", "cima"]},
+  "acessorios/pulseira/preto": {"angles": ["frente", "cima"]}
 }
