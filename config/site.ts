@@ -334,7 +334,7 @@ export const siteConfig = {
         icon: "trophy",
         title: "Títulos Brasileiros e Estaduais",
         description:
-          "Murilo Santos Rocha e Felippe Prudêncio são Campeões Brasileiros do CBI Sub-21 e Campeões Gerais do CBI Sub-21 na Temporada 2026. No Circuito Brasileiro (CBVP) Sub-21, a dupla ficou em 3º lugar na 1ª etapa, em Saquarema (RJ), e em 3º lugar na 2ª etapa, em Brasília, e foi campeã da 3ª etapa. Murilo também venceu a última etapa CBVP Sub-21 do ano e foi campeão de outra etapa jogando ao lado de um atleta de fora do PCVP. No adulto, os dois foram campeões da 1ª, 2ª e 3ª etapas do Estadual Mato-Grossense de Vôlei de Praia.",
+          "Murilo Santos Rocha e Felippe Prudêncio são Campeões Brasileiros do CBI Sub-21 e Campeões Gerais do CBI Sub-21 na Temporada 2026. No Circuito Brasileiro (CBVP) Sub-21, a dupla ficou em 3º lugar na 1ª etapa, em Saquarema (RJ), e em 3º lugar na 2ª etapa, em Brasília, e foi campeã da 3ª etapa. Murilo também venceu a última etapa CBVP Sub-21 do ano e foi campeão de outra etapa jogando ao lado de um atleta de fora do PCVP. No adulto, os dois foram campeões da 1ª, 2ª, 3ª e 4ª etapas do Estadual Mato-Grossense de Vôlei de Praia.",
         previews: [
           {
             text: "Campeões Brasileiros do CBI Sub-21",
