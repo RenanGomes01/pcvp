@@ -376,6 +376,12 @@ export const siteConfig = {
           "A atleta Laryssa Dalmoro garantiu a vaga ao se sagrar campeã brasileira e, na sequência, conquistou o título de Campeã Sul-Americana Universitária (FISU).",
         previews: [
           { text: "Laryssa Dalmoro", image: "/gallery/larissa-quartas-brasileiro.png", alt: "Laryssa Dalmoro em quadra", rotate: -4 },
+          {
+            text: "Campeã Sul-Americana Universitária (FISU)",
+            image: "/gallery/campea-sul_americana.png",
+            alt: "Laryssa Dalmoro com a camisa da CBDU segurando a medalha de ouro dos III Jogos FISU América, em Cali",
+            rotate: 4,
+          },
         ],
       },
       {
