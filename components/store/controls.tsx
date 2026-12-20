@@ -4,7 +4,7 @@ import type { ProductVariant, Size } from "@/config/store";
 import { cn } from "@/lib/utils";
 import { Check } from "lucide-react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import type { PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 
 /** Pílulas de escolha única com o destaque deslizando entre as opções. */
 export function Segmented<T extends string>({
@@ -23,11 +23,21 @@ export function Segmented<T extends string>({
   label: string;
   size?: "sm" | "md";
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // escolha vinda de fora (ex.: card de coleção): rola só a faixa até a opção ativa, sem mexer na página
+  useEffect(() => {
+    const box = ref.current;
+    const el = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!box || !el || box.scrollWidth <= box.clientWidth) return;
+    const left = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+    box.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }, [value]);
   return (
     // uma linha só; se faltar espaço (celular), rola na horizontal em vez de quebrar
     <div
       aria-label={label}
-      className="inline-flex max-w-full gap-1 overflow-x-auto overscroll-x-contain rounded-2xl bg-white/[0.04] p-1 ring-1 ring-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="relative inline-flex max-w-full gap-1 overflow-x-auto overscroll-x-contain rounded-2xl bg-white/[0.04] p-1 ring-1 ring-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      ref={ref}
       role="radiogroup"
     >
       {options.map((o) => {

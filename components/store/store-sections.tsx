@@ -90,7 +90,7 @@ export default function StoreFront({ products, campaigns, swap = [] }: { product
           {collections.map((c, i) => (
             <li key={c.id}>
               <Reveal delay={i * 0.06}>
-                <CollectionCard collection={c} count={products.filter((p) => matches(p, { ...DEFAULT_FILTER, ...c.filter })).length} onBrowse={browse} product={bySlug(c.product)} />
+                <CollectionCard collection={c} count={products.filter((p) => matches(p, { ...DEFAULT_FILTER, ...c.filter })).reduce((n, p) => n + p.variants.length, 0)} onBrowse={browse} product={bySlug(c.product)} />
               </Reveal>
             </li>
           ))}
@@ -549,7 +549,7 @@ function CollectionCard({ collection: c, product, count, onBrowse }: { collectio
           <span className="block text-base leading-tight font-semibold text-white sm:text-2xl">{c.title}</span>
           <span className="mt-1 block text-[11px] text-neutral-400 sm:text-xs">
             <span className="max-sm:hidden">{c.description} · </span>
-            {count} {count === 1 ? "peça" : "peças"}
+            {count} {count === 1 ? "opção" : "opções"}
           </span>
         </span>
         <span className="theme-fixed grid size-8 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-transform duration-300 group-hover:-rotate-45 sm:size-10">

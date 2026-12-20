@@ -49,6 +49,14 @@ export default function Catalog({
 }) {
   const reduced = useReducedMotion();
   const list = products.filter((p) => matches(p, filter));
+  // linha escolhida (coleção ou qualquer filtro): cada cor vira um card, para todas as opções aparecerem de uma vez;
+  // na vitrine padrão fica um card por peça
+  const expanded = !isDefault(filter);
+  const cards = list.flatMap((p): { product: Product; variant?: string; key: string }[] =>
+    expanded
+      ? p.variants.filter((v) => filter.color === "todas" || v.color === filter.color).map((v) => ({ product: p, variant: v.id, key: `${p.id}-${v.id}` }))
+      : [{ product: p, variant: undefined, key: p.id }],
+  );
   const set = <K extends keyof StoreFilter>(k: K) => (v: StoreFilter[K]) => onFilter({ ...filter, [k]: v });
   const colors = (Object.keys(COLORS) as ColorId[]).filter((c) => products.some((p) => p.variants.some((v) => v.color === c)));
 
@@ -78,7 +86,16 @@ export default function Catalog({
       </div>
       <div className="mb-6 flex min-h-8 items-center justify-between gap-3 text-sm text-neutral-400">
         <p aria-live="polite">
-          <span className="font-semibold text-white tabular-nums">{list.length}</span> {list.length === 1 ? "peça" : "peças"}
+          {expanded ? (
+            <>
+              <span className="font-semibold text-white tabular-nums">{cards.length}</span> {cards.length === 1 ? "opção" : "opções"}
+              {list.length > 1 && ` em ${list.length} peças`}
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-white tabular-nums">{list.length}</span> {list.length === 1 ? "peça" : "peças"}
+            </>
+          )}
         </p>
         {!isDefault(filter) && (
           <button
@@ -93,13 +110,13 @@ export default function Catalog({
 
       <motion.ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3" layout={!reduced}>
         <AnimatePresence mode="popLayout">
-          {list.map((p, i) => (
-            <GridItem i={i} key={p.id} reduced={reduced}>
-              <ProductCard color={filter.color === "todas" ? undefined : filter.color} onOpen={onOpen} product={p} />
+          {cards.map((c, i) => (
+            <GridItem i={i} key={c.key} reduced={reduced}>
+              <ProductCard onOpen={onOpen} product={c.product} variantId={c.variant} />
             </GridItem>
           ))}
-          {promo && list.length > 0 && (
-            <GridItem className={promoSpan(list.length)} i={list.length} key="promo" reduced={reduced}>
+          {promo && cards.length > 0 && (
+            <GridItem className={promoSpan(cards.length)} i={cards.length} key="promo" reduced={reduced}>
               <PromoCard {...promo} />
             </GridItem>
           )}
@@ -176,11 +193,12 @@ function ColorFilter({ colors, value, onChange }: { colors: ColorId[]; value: St
 
 /**
  * Card com inclinação 3D, troca para as costas no hover e cobrinha laranja na
- * borda. `color` = cor do filtro: o card mostra o 1º modelo dessa cor.
+ * borda. `variantId`: card de uma cor específica (linha escolhida), com o nome
+ * da cor abaixo do nome da peça; sem ele, o card mostra a 1ª cor.
  */
-function ProductCard({ product, color, onOpen }: { product: Product; color?: ColorId; onOpen: (p: Product, color?: string) => void }) {
+function ProductCard({ product, variantId, onOpen }: { product: Product; variantId?: string; onOpen: (p: Product, color?: string) => void }) {
   const tilt = useTilt(6);
-  const variant = product.variants.find((v) => v.color === color) ?? product.variants[0];
+  const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   const front = variant.angles.find((a) => a.key === "frente") ?? variant.angles[0];
   // hover: costas (roupas) ou vista de cima (acessórios)
   const back = variant.angles.find((a) => a.key === "costas") ?? variant.angles.find((a) => a.key === "cima");
@@ -247,7 +265,10 @@ function ProductCard({ product, color, onOpen }: { product: Product; color?: Col
         </span>
         <span className="flex flex-1 flex-col gap-2 p-3.5 sm:p-5">
           <span className="text-[10px] font-semibold tracking-[0.2em] text-brand uppercase sm:text-[11px]">{CATEGORY_LABEL[product.category]}</span>
-          <span className="text-sm leading-snug font-semibold text-white sm:text-base">{product.name}</span>
+          <span className="text-sm leading-snug font-semibold text-white sm:text-base">
+            {product.name}
+            {variantId && product.variants.length > 1 && <span className="mt-0.5 block text-xs font-medium text-neutral-400 sm:text-sm">{variant.name}</span>}
+          </span>
           <span className="mt-auto flex flex-col items-start gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
             {/* cores lado a lado, sem sobreposição; contorno em rgb fixo (o tema claro inverte black/white) */}
             <span className="flex shrink-0 items-center gap-1.5 py-0.5 pl-0.5">

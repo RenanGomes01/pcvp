@@ -96,7 +96,7 @@ export const ANGLE_LABEL: Record<AngleKey, string> = {
   diagonal: "Diagonal",
   lateral: "Lateral",
   costas: "Costas",
-  "diagonal-2": "Diagonal 2",
+  "diagonal-2": "Diagonal costas",
   cima: "Vista de cima",
   "lado-dir": "Lado direito",
   "lado-esq": "Lado esquerdo",
@@ -332,8 +332,8 @@ export type Collection = {
 };
 
 export const collections: Collection[] = [
-  { id: "pulseira", title: "Pulseira", description: "Lançamento em 3 cores", filter: { category: "acessorio" }, product: "pulseira" },
-  { id: "manga-media", title: "Manga Média", description: "Proteção do sol em 4 opções", filter: { category: "manga-media" }, product: "manga-media-oficial", color: "laranja" },
+  { id: "pulseira", title: "Pulseira", description: "Lançamento do PCVP", filter: { category: "acessorio" }, product: "pulseira" },
+  { id: "manga-media", title: "Manga Média", description: "Proteção do sol na areia", filter: { category: "manga-media" }, product: "manga-media-oficial", color: "laranja" },
   { id: "regata", title: "Regatas", description: "Liberdade no ataque", filter: { category: "regata" }, product: "regata-masculina", color: "laranja-modelo2" },
   { id: "polo", title: "Polos", description: "Do torneio à viagem", filter: { category: "polo" }, product: "polos" },
   { id: "moletom", title: "Moletons", description: "Capuz para o fim de tarde", filter: { category: "moletom" }, product: "moletons" },
